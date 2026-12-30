@@ -1,11 +1,11 @@
-# App Store sayfası · M.E Kargo: İstanbul
+# App Store sayfası · İstanbul Kargo
 
 App Store Connect → Uygulamam → **App Store** sekmesine buradaki metinleri kopyala.
 
 ## Temel bilgiler
 | Alan | Değer |
 |---|---|
-| Ad | M.E Kargo: İstanbul |
+| Ad | İstanbul Kargo |
 | Alt başlık (30 karakter) | Kargocu hayatı simülatörü |
 | Paket kimliği (Bundle ID) | com.yaylacigames.mekargoistanbul |
 | SKU | mekargoistanbul |
@@ -25,12 +25,12 @@ kargo,simülatör,kurye,istanbul,minibüs,dağıtım,teslimat,depo,sürüş,iş 
 
 ## Tanıtım metni (170 karakter, istediğin zaman değişir)
 ```
-Bayram yoğunluğu geldi! Kolileri okut, minibüse yükle, İstanbul'un dört mahallesine zamanında teslim et. Kemal Abi'nin şubesi artık sana emanet.
+Kendi kargo firmanı kur! Kolileri okut, minibüse yükle, İstanbul'un dört mahallesine zamanında teslim et.
 ```
 
 ## Açıklama
 ```
-İstanbul'da bir kargo şubesinde çalışan gencin hayatını yaşa.
+İstanbul'da bir kargo şubesinde çalışan gencin hayatını yaşa. Kendi kargo firmana bir ad ver; şube tabelasında, minibüsünde ve kolilerinde o yazsın.
 
 SABAH
 Alarmla uyan, kahvaltını yap, otobüse yetiş. Şubeye vardığında kamyon kapıda: kolileri indir, okut, doğru rafa diz. Kırılacak kolilere dikkat!

@@ -10,7 +10,7 @@ for f in kamyon minibus raf bant palet kedi cay otomobil ev yorgan yemekmasasi b
 mkdir -p dist/assets/rb
 cp assets/rb/*.glb dist/assets/rb/
 cp assets/rb_anim_m.glb assets/rb_anim_f.glb assets/ROCKETBOX_LICENSE.txt dist/assets/
-cp assets/archivo*.woff2 dist/assets/
+cp assets/archivo*.woff2 assets/kapak.jpg dist/assets/
 mkdir -p dist/assets/doku && cp assets/doku/*.jpg dist/assets/doku/
 for f in hit coin good lose tick win adim dusme kasa korna miyav cay muzik; do cp assets/$f.mp3 dist/assets/; done
 du -sh dist; du -sh dist/assets/m

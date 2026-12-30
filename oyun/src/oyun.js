@@ -1,4 +1,4 @@
-// M.E Kargo: İstanbul — v3
+// İstanbul Kargo — v3
 // Kamyon gelir → koliyi indir → banda koy (tarayıcı okur) → ilçe rafına yerleştir
 // Hafif, parlak, stilize: tek ışık + gökyüzü ışığı, birleştirilmiş sabit geometri, koli başına tek çizim.
 import * as THREE from 'three';
@@ -78,9 +78,15 @@ function sigdir(g, s, w, px, ag = 900) {
   while (g.measureText(s).width > w && px > 8) { px -= 2; g.font = FONT(ag, px); }
 }
 function yuvarlak(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
-function tabelaMat(yazi, renk, w, h, opt = {}) {
+/* oyuncunun kargo firması */
+const FIRMA_VARSAYILAN = 'M.E Kargo';
+const firmaAd = () => (S.firma || FIRMA_VARSAYILAN).trim() || FIRMA_VARSAYILAN;
+const FIRMA = () => BUYUK(firmaAd());
+const firmaKisa = () => { const k = FIRMA().split(/\s+/).filter(Boolean); return k[0].length <= 4 ? k[0] : k.slice(0, 3).map(x => x[0]).join(''); };
+const MARKA = []; // firma adını taşıyan tabelalar: ad değişince yeniden çizilir
+function tabelaDoku(yazi, renk, w, h, opt) {
   const pw = opt.pw || 512, ph = opt.ph || Math.round(pw * h / w);
-  const t = tuval(pw, ph, (g, W, H) => {
+  return tuval(pw, ph, (g, W, H) => {
     g.fillStyle = renk; g.fillRect(0, 0, W, H);
     if (opt.kenar) { g.strokeStyle = opt.kenar; g.lineWidth = H * 0.08; g.strokeRect(0, 0, W, H); }
     g.fillStyle = opt.yazi || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -88,8 +94,23 @@ function tabelaMat(yazi, renk, w, h, opt = {}) {
     g.fillText(yazi, W / 2, opt.alt ? H * 0.4 : H * 0.54);
     if (opt.alt) { g.globalAlpha = 0.9; sigdir(g, opt.alt, W * 0.88, H * 0.2, 700); g.fillText(opt.alt, W / 2, H * 0.78); }
   });
+}
+function tabelaMat(yazi, renk, w, h, opt = {}) {
+  const marka = yazi === MARKA_YAZI;
+  if (marka) yazi = FIRMA();
+  const t = tabelaDoku(yazi, renk, w, h, opt);
   const tm = new GercekMat({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: opt.parla ?? 0.3, side: opt.cift ? THREE.DoubleSide : THREE.FrontSide, roughness: 0.55 });
-  tm.userData.yuzey = 'tabela'; return tm;
+  tm.userData.yuzey = 'tabela';
+  if (marka) MARKA.push({ tm, renk, w, h, opt });
+  return tm;
+}
+const MARKA_YAZI = '\u0001firma';
+function markaYenile() {
+  for (const m of MARKA) {
+    const eski = m.tm.map, t = tabelaDoku(FIRMA(), m.renk, m.w, m.h, m.opt);
+    m.tm.map = t; m.tm.emissiveMap = t; m.tm.needsUpdate = true; eski && eski.dispose();
+  }
+  document.title = 'İstanbul Kargo';
 }
 function tabela(yazi, renk, w, h, opt) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), tabelaMat(yazi, renk, w, h, opt));
@@ -358,7 +379,7 @@ function depoKur() {
   });
   const mm = new THREE.Mesh(new THREE.PlaneGeometry(13, 3.25), new GercekMat({ map: mural, transparent: true }));
   mm.position.set(3.5, 2.95, DZ - 0.04); mm.rotation.y = Math.PI; scene.add(mm);
-  const tb = tabela('M.E KARGO', P.tur, 7.0, 1.15, { alt: 'İSTANBUL AKTARMA MERKEZİ', pw: 1024, ph: 168, parla: 0.35 });
+  const tb = tabela(MARKA_YAZI, P.tur, 7.0, 1.15, { alt: 'İSTANBUL AKTARMA MERKEZİ', pw: 1024, ph: 168, parla: 0.35 });
   tb.position.set(1.5, 5.4, DZ - 0.05); tb.rotation.y = Math.PI;
   const u1 = tabela('BARET VE YELEK ZORUNLU', P.laci, 2.8, 0.5); u1.position.set(-6.5, 2.4, -DZ + 0.03);
   const u2 = tabela('KOLİLERİ FIRLATMAYIN', '#d63a26', 2.6, 0.45); u2.position.set(9.6, 2.4, -DZ + 0.03);
@@ -417,7 +438,7 @@ function koliMat(durum, tip) { // durum: -1 okunmadı, 0..4 ilçe, 9 kırık; ti
     const renk = durum >= 0 && durum < 5 ? ILCE[durum].renk : P.koyu;
     g.fillStyle = renk; yuvarlak(g, 164, 150, 84, 30, [8, 8, 0, 0]); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const yazi = durum >= 0 && durum < 5 ? BUYUK(ILCE[durum].ad) : 'M.E';
+    const yazi = durum >= 0 && durum < 5 ? BUYUK(ILCE[durum].ad) : firmaKisa();
     sigdir(g, yazi, 76, 18); g.fillText(yazi, 206, 166);
     g.fillStyle = P.koyu;
     for (let x = 172, i = 0; x < 240; i++) { const bw = [2, 3, 4][(i * 7) % 3]; g.fillRect(x, 188, bw, 34); x += bw + 2; }
@@ -502,7 +523,7 @@ async function kur() {
   // kamyon
   kamyon = Lg.kamyon.scene;
   kamyon.traverse(c => { if (c.isMesh) { c.material = lamb(c.material); c.castShadow = true; c.receiveShadow = true; } });
-  const logoM = tabelaMat('M.E KARGO', P.tur, 5.6, 1.3, { alt: 'İSTANBUL · AYNI GÜN TESLİMAT', pw: 1024, ph: 238, parla: 0.12 });
+  const logoM = tabelaMat(MARKA_YAZI, P.tur, 5.6, 1.3, { alt: 'İSTANBUL · AYNI GÜN TESLİMAT', pw: 1024, ph: 238, parla: 0.12 });
   for (const s of [1, -1]) { const d = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 1.3), logoM); d.position.set(-0.3, 2.55, s * 1.262); if (s < 0) d.rotation.y = Math.PI; kamyon.add(d); }
   kamyon.rotation.y = Math.PI / 2; kamyon.position.set(0, T_DUR.y, T_DUR.z - 22); scene.add(kamyon);
   const KZ0 = -DZ - 0.05, KZ1 = -DZ - 7.05;
@@ -568,7 +589,7 @@ async function kur() {
   paletYigin(8.4, -7.8, 0, 3);
   // dağıtım minibüsü
   const mb = Lg.minibus.scene; mb.position.set(9.0, 0, 5.6); mb.rotation.y = Math.PI; mb.updateMatrixWorld(true); nesne(mb);
-  const mlogo = tabelaMat('M.E KARGO', P.tur, 3.0, 0.6, { pw: 512, ph: 102, parla: 0.1 });
+  const mlogo = tabelaMat(MARKA_YAZI, P.tur, 3.0, 0.6, { pw: 512, ph: 102, parla: 0.1 });
   for (const s of [1, -1]) {
     const d = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.6), mlogo);
     d.position.set(-0.4, 1.2, s * 1.012); if (s < 0) d.rotation.y = Math.PI;
@@ -724,6 +745,7 @@ function ik2(ust, alt, el, hedef, pole, w) { // omuz → dirsek → el: iki kemi
   nisanX(alt, _iT.copy(hedef).sub(_iE), w);
 }
 const ANIM = { m: null, f: null };
+const OTURMA_DUS = { Otur: 0.29, Sandalye: 0.22, Comel: 0.3 };
 const KLIP = {
   m: { Idle: 'm_idle_neutral_01', Walk: 'm_walk_neutral_01', Run: 'm_run_neutral_01', Yavas: 'm_walk_slow_01', Otur: 'm_sit_table_idle_neutral_01', Sandalye: 'm_sit_chair_idle_neutral_01', Konus: 'm_gestic_talk_neutral_01', Dinle: 'm_gestic_listen_neutral_01', Gul: 'm_gestic_laugh_low', Ic: 'm_drink_drinking', Calis: 'm_work_table', ElSalla: 'm_wave_01', Esne: 'm_idle_yawn_01', Gerin: 'm_idle_stretch_arms_01', Etraf: 'm_idle_look_around_01', Belge: 'm_documents_check', Kapi: 'm_knock_door', Comel: 'm_crouch_idle' },
   f: { Idle: 'f_idle_neutral_01', Walk: 'f_walk_neutral_01', Run: 'f_walk_neutral_01', Yavas: 'f_walk_slow_01', Otur: 'f_sit_table_idle_neutral_01', Konus: 'f_gestic_talk_neutral_01', Dinle: 'f_gestic_listen_neutral_01', Ic: 'f_drink_drinking', Calis: 'f_work_table', ElSalla: 'f_wave_01', Bekle: 'f_idle_waiting_01', Belge: 'f_documents_check', Canta: 'f_hold_bag_idle_01' },
@@ -768,6 +790,7 @@ class Kisi {
     a.reset().setEffectiveWeight(1).fadeIn(sure).play();
     if (this.cur) this.cur.fadeOut(sure);
     this.cur = a; this.curAd = ad;
+    if (sure === 0 && this.m) this.m.position.y = -(OTURMA_DUS[ad] || 0);
   }
   yuru(hiz) {
     const [w, r] = YURUME_HIZ[this.cins];
@@ -778,6 +801,9 @@ class Kisi {
   guncelle(dt) {
     if (!this.kok.visible) return;
     this.mixer.update(dt);
+    // animasyon paketinde kalça yüksekliği yok: oturan/çömelen karakteri oturağa indir
+    const dus = OTURMA_DUS[this.curAd] || 0;
+    this.m.position.y = dt > 0.2 ? -dus : lerp(this.m.position.y, -dus, Math.min(1, dt * 7));
     if (this.konusT > 0) this.konusT -= dt;
     if (this.egilT > 0) this.egilT -= dt;
     this.tasW = lerp(this.tasW, this.tasHedef, Math.min(1, dt * 9));
@@ -1502,7 +1528,7 @@ const BOLUM = ['İlk Hafta', 'Direksiyon Başında', 'Bayram Yoğunluğu', 'Şub
 const bolumNo = g => g >= 13 ? 5 : Math.ceil(g / 3);
 const HIKAYESIZ = /[?&]hikayesiz/.test(location.search);
 const GUN_HIKAYE = {
-  1: { baslik: 'İlk iş günü', metin: 'Annen sabah mesaj attı: <i>“Oğlum ilk günün hayırlı olsun, Kemal Abi’nin sözünden çıkma.”</i><br>Üsküdar’daki M.E Kargo aktarma merkezinde ilk vardiyan. Kamyonu boşalt, kolileri okut, rafa diz. Öğleden sonra gişede müşterilere bakacaksın.' },
+  1: { baslik: 'İlk iş günü', metin: 'Annen sabah mesaj attı: <i>“Oğlum ilk günün hayırlı olsun, Kemal Abi’nin sözünden çıkma.”</i><br>Üsküdar’daki {firma} aktarma merkezinde ilk vardiyan. Kamyonu boşalt, kolileri okut, rafa diz. Öğleden sonra gişede müşterilere bakacaksın.' },
   2: { baslik: 'İlk dağıtım', metin: 'Kemal Abi minibüsün anahtarını uzattı: <i>“Bugün direksiyon sende. Acele etme, adresi iki kere oku. Kapıda kodu sormadan koli verme.”</i>',
     durak: { ad: 'Saadet Teyze', cins: 'f', kapi: 'Evladım, ilaçlarım mı geldi? Eczaneye yürüyemiyorum artık…', tesekkur: 'Allah ne muradın varsa versin evladım! Al şu kolonyayı da.', odul: 40 } },
   3: { baslik: 'Sarman’ın sırrı', metin: 'Depo kedisi Sarman bu sabah en üst rafta yavruladı! Ayşe Hanım’la bir karton kutuyu yuva yaptınız.<br>Kemal Abi: <i>“Kimse ses etmesin, iş de aksamasın.”</i>' },
@@ -1530,7 +1556,7 @@ function hikayeKarti(devam) {
   const b = bolumNo(g), ilk = g >= 13 || (g - 1) % 3 === 0;
   ses('good', 0.4);
   kart(`<div class="bolumUst">${b <= 4 ? `BÖLÜM ${b}/4 · ${BUYUK(BOLUM[b - 1])}` : 'FİNAL'}</div>${ilk && b <= 4 ? `<div class="bolumAd">${BOLUM[b - 1]}</div>` : ''}
-    <h2>${g <= 12 ? g + '. gün · ' : ''}${h.baslik}</h2><p>${h.metin}</p>
+    <h2>${g <= 12 ? g + '. gün · ' : ''}${h.baslik}</h2><p>${h.metin.replace(/\{firma\}/g, '<b>' + firmaAd() + '</b>')}</p>
     ${h.durak ? `<p class="kucuk">📦 Bugünkü özel teslimat: <b>${h.durak.ad}</b></p>` : ''}
     <button class="btn" id="kDevam">${g >= 13 ? 'Serbest vardiyaya devam' : 'Güne başla'}</button>`, devam);
 }
@@ -1844,6 +1870,7 @@ function ortamSes() {
 /* ================= kontroller ================= */
 const tus = {};
 addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') { if (e.code === 'Enter') e.target.dispatchEvent(new Event('change')); return; }
   tus[e.code] = true;
   if (e.code === 'KeyE' || e.code === 'Space') { eylemYap(); e.preventDefault(); }
   if (e.code === 'Escape' || e.code === 'KeyP') menuAc();
@@ -2333,7 +2360,7 @@ function sokakKur(Lg) {
   kutu(L(P.tur), DX * 2 + 0.1, 0.6, 0.12, 0, 3.0, fz + 0.05);
   kutu(L(P.laci), DX * 2 + 0.1, 0.35, 0.14, 0, DH - 0.2, fz + 0.05);
   for (const s of [-1, 1]) duzlem(cepheD, DZ * 2, DH, s * (DX + 0.03), DH / 2, 0, 0, s * Math.PI / 2, DZ * 2 / 3, 1);
-  const tb = tabela('M.E KARGO', P.tur, 7.0, 1.5, { alt: 'İSTANBUL AKTARMA MERKEZİ', pw: 1024, parla: 0.25 }); tb.position.set(2.5, 5.0, fz + 0.12);
+  const tb = tabela(MARKA_YAZI, P.tur, 7.0, 1.5, { alt: 'İSTANBUL AKTARMA MERKEZİ', pw: 1024, parla: 0.25 }); tb.position.set(2.5, 5.0, fz + 0.12);
   const gt = tabela('ŞUBE GİRİŞİ · KARGO TESLİM', P.laci, 2.6, 0.42, { parla: 0.25 }); gt.position.set(KAPI_X, 2.75, fz + 0.1);
   for (const px of [-10.5, -1.5, 7, 10.5]) { duzlem(L('#9fc3e0', { e: 0.2 }), 2.2, 1.0, px, 1.6, fz + 0.01, 0, 0); kutu(L(P.laci), 2.3, 0.08, 0.06, px, 1.08, fz + 0.03); }
   // kapı kasası (iç ve dış) + kapı kanadı
@@ -2356,7 +2383,7 @@ function sokakKur(Lg) {
   araba.position.set(0.6, 0, DZ + 1.0); araba.rotation.y = 0; scene.add(araba);
   // dağıtım minibüsü (sokak için hareketli kopya)
   van = Lg.minibus.scene.clone(true); van.traverse(c => { if (c.isMesh) { c.material = lamb(c.material); c.castShadow = true; } });
-  const mlogo = tabelaMat('M.E KARGO', P.tur, 2.3, 0.46, { pw: 512, ph: 102, parla: 0.1 });
+  const mlogo = tabelaMat(MARKA_YAZI, P.tur, 2.3, 0.46, { pw: 512, ph: 102, parla: 0.1 });
   const serit = L(P.tur, { ad: 'turuncu' });
   for (const s of [1, -1]) {
     const d = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.46), mlogo); d.position.set(-0.95, 1.42, s * 0.905); if (s < 0) d.rotation.y = Math.PI; van.add(d);
@@ -2420,7 +2447,7 @@ function ekran2Yaz(k, ek = '') {
   if (!ekran2Ctx) return;
   const g = ekran2Ctx, W = 256, H = 150;
   g.fillStyle = '#0f1a33'; g.fillRect(0, 0, W, H);
-  g.fillStyle = P.tur; g.fillRect(0, 0, W, 26); g.fillStyle = '#fff'; g.font = FONT(900, 15); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('M.E KARGO · SORGULAMA', 10, 14);
+  g.fillStyle = P.tur; g.fillRect(0, 0, W, 26); g.fillStyle = '#fff'; g.font = FONT(900, 15); g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(FIRMA() + ' · SORGULAMA', 10, 14);
   if (!k) { g.fillStyle = '#8fa3c7'; g.font = FONT(700, 15); g.fillText(ek || 'Takip numarası bekleniyor…', 12, 80); }
   else {
     g.fillStyle = '#9fb3d6'; g.font = FONT(700, 13); g.fillText('TAKİP NO', 12, 44);
@@ -3077,7 +3104,7 @@ function yonTabelaYaz() {
 }
 function vanYerlestir() { van.position.set(SV.x, 0, SV.z); van.rotation.y = SV.h; }
 function surusHedef() {
-  if (G.donus) return { x: DEPO_PARK.x, z: DEPO_PARK.z, ad: 'M.E Kargo şubesi' };
+  if (G.donus) return { x: DEPO_PARK.x, z: DEPO_PARK.z, ad: firmaAd() + ' şubesi' };
   const d = G.duraklar[G.durak], b = d.b;
   const hx = d.komsu ? d.komsu.x : b.x, hz = d.komsu ? d.komsu.z : b.z;
   return { x: hx + b.nx * 6.3, z: hz + b.nz * 6.3, ad: adresYaz(d) };
@@ -3858,7 +3885,7 @@ dongu();
 }
 function emekHTML() {
   return `<h2>Emeği geçenler</h2>
-  <p><b>M.E Kargo: İstanbul</b><br>Tasarım ve yapım: Yaylacı Games</p>
+  <p><b>İstanbul Kargo</b><br>Tasarım ve yapım: Yaylacı Games</p>
   <div class="satirlar" style="font-size:13px">
    <div><span>Karakterler ve animasyonlar</span><b>Microsoft Rocketbox (MIT)</b></div>
    <div><span>Ağaçlar, doku fotoğrafları</span><b>Poly Haven (CC0)</b></div>
@@ -3873,7 +3900,32 @@ function emekHTML() {
   <button class="btn" id="kDevam">Kapat</button>`;
 }
 $('mEmek').onclick = () => { $('menu').hidden = true; const d = durdu; kart(emekHTML(), () => { $('menu').hidden = false; durdu = true; }); };
-$('basla').onclick = () => { acHazir(); ortamSes(); muzikDene(); $('giris').hidden = true; bip(600, 0.06); baslat(); };
+/* firma adı: giriş ekranı ve menü */
+function firmaTemizle(v) { return String(v || '').replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, 18); }
+function firmaArayuz() {
+  $('firmaYaz').textContent = FIRMA(); $('firmaLogo').textContent = firmaKisa();
+  $('firmaLogo').style.fontSize = firmaKisa().length > 3 ? '11px' : '14px';
+}
+function firmaKaydet(v) {
+  const t = firmaTemizle(v); S.firma = t || FIRMA_VARSAYILAN; kaydet();
+  markaYenile(); firmaArayuz(); return S.firma;
+}
+function firmaFormAc(ac) {
+  $('firmaForm').hidden = !ac; $('firmaSatir').hidden = ac;
+  if (ac) { $('firmaGir').value = S.firma || ''; if (!MOBIL) setTimeout(() => $('firmaGir').focus(), 50); }
+}
+$('firmaDegis').onclick = () => { bip(600, 0.05); firmaFormAc(true); };
+$('firmaKaydet').onclick = () => { firmaKaydet($('firmaGir').value || $('firmaGir').placeholder); firmaFormAc(false); ses('good', 0.4); };
+$('firmaGir').onchange = () => { if (!$('firmaForm').hidden) $('firmaKaydet').click(); };
+firmaArayuz(); firmaFormAc(S.firma == null);
+$('mFirma').onclick = () => {
+  $('menu').hidden = true;
+  kart(`<h2>Firma adı</h2><p>Şube tabelasında, minibüste ve kolilerde bu ad yazar.</p>
+    <input id="mFirmaGir" maxlength="18" autocomplete="off" spellcheck="false" value="${firmaAd()}" style="width:100%;box-sizing:border-box;font:inherit;font-size:18px;font-weight:800;padding:12px;border-radius:12px;border:2px solid #ffcfa8;color:#1e3566;margin:4px 0 12px">
+    <button class="btn" id="kDevam">Kaydet</button>`, () => { firmaKaydet($('mFirmaGir').value); mesaj(`Firmanın yeni adı: <b>${firmaAd()}</b>`, '', 3); $('menu').hidden = false; durdu = true; });
+};
+$('basla').onclick = () => {
+  if (!$('firmaForm').hidden) { firmaKaydet($('firmaGir').value || FIRMA_VARSAYILAN); firmaFormAc(false); } acHazir(); ortamSes(); muzikDene(); $('giris').hidden = true; bip(600, 0.06); baslat(); };
 $('perde').classList.add('kapali');
 kur().catch(e => { $('yukleniyor').textContent = 'Yüklenemedi: ' + e.message; console.error(e); });
 window.__oyun = {
@@ -3881,5 +3933,5 @@ window.__oyun = {
   set yaw(v) { kamYaw = v; }, set pitch(v) { kamPitch = v; }, BANT, oyunaGec, cam, scene, get elde() { return elde; }, world, R,
   testBosalt() { G.ogleOldu = true; for (const k of koliler) { if (k.bitti) continue; k.okundu = true; etiketYenile(k); const r = raflar.find(r => r.ilce === k.ilce); const y = rafYeri(r, k); if (y) tweenBasla(k, y, 0.1, 0, null, r.q); } },
   TRAFIK, YAYA, gorsel, get SV() { return SV; }, MBINA, MAHALLE, YOLLAR, surusHedef, vanArka, rotaBul, KALDIRIMLI, testDagitim(n = 3) { G.yukIlce = 0; G.servisN = n; G.duraklar = durakPlan(n); G.yuklenen = 0; G.sirasiz = 0; G.hasar = 0; G.tahsilat = 0; G.iade = 0; G.ceza = 0; G.teslimPrim = 0; G.km = 0; dagitimBasla(); }, get musteriler2() { return musteriler; },
-  get ayse() { return ayse; }, get kedi() { return kedi; }, get mudur() { return mudur; }, ayseKur, konus, sansCark, xpEkle, ligTablo, get calisanlar() { return calisanlar; }, get musteriler() { return musteriler; }, get aktifMus() { return aktifMus; }, BINA, KOLTUK, gunSonu, sokakBasla, otobusBekle, get otobus() { return otobus; }, kalk, DURAK1, DURAK2, EV, serbest, set OTUR_GERI(v) { OTUR_GERI = v; }, evBasla, yolBasla, girisBasla, yanastirBasla, ogleBasla, ogledenSonraBasla, dagitimBasla, snAtla, get SN() { return SN; }, araba, get van() { return van; }, elCay, get cayBardak() { return cayBardak; }, perde, kamyon: () => kamyon,
+  get ayse() { return ayse; }, MARKA, markaYenile, get kedi() { return kedi; }, get mudur() { return mudur; }, ayseKur, konus, sansCark, xpEkle, ligTablo, get calisanlar() { return calisanlar; }, get musteriler() { return musteriler; }, get aktifMus() { return aktifMus; }, BINA, KOLTUK, gunSonu, sokakBasla, otobusBekle, get otobus() { return otobus; }, kalk, DURAK1, DURAK2, EV, serbest, set OTUR_GERI(v) { OTUR_GERI = v; }, evBasla, yolBasla, girisBasla, yanastirBasla, ogleBasla, ogledenSonraBasla, dagitimBasla, snAtla, get SN() { return SN; }, araba, get van() { return van; }, elCay, get cayBardak() { return cayBardak; }, perde, kamyon: () => kamyon,
 };

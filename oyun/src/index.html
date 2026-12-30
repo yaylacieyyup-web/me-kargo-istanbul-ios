@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>M.E Kargo: İstanbul</title>
+<title>İstanbul Kargo</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#ff6a13">
 <style>
@@ -68,7 +68,25 @@ svg{width:26px;height:26px;flex:none}
 #joyTop{position:absolute;left:34px;top:34px;width:50px;height:50px;border-radius:50%;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 #atla{position:absolute;right:var(--r);bottom:calc(var(--b) + 150px);padding:12px 18px;background:rgba(255,255,255,.94);color:var(--laci);pointer-events:auto}
 .ortu{position:fixed;inset:0;display:grid;place-items:center;padding:var(--t) var(--r) var(--b) var(--l);background:rgba(20,32,63,.45)}
-#giris{background:linear-gradient(160deg,#ff8a3d 0%,#ff6a13 45%,#e2500a 100%)}
+#giris{background:linear-gradient(180deg,rgba(20,32,63,.25) 0%,rgba(20,32,63,.55) 55%,rgba(20,32,63,.9) 100%),url(assets/kapak.jpg) center/cover,#14203f}
+#giris .kutu{background:rgba(255,255,255,.96)}
+.oyunAd{text-align:center;margin:0 0 12px;line-height:.92}
+.oyunAd span{display:block;font-size:44px;font-weight:900;color:var(--laci);letter-spacing:.02em}
+.oyunAd b{display:block;font-size:56px;font-weight:900;color:var(--tur);letter-spacing:.08em;text-shadow:0 4px 0 rgba(150,50,0,.18)}
+.oyunAd small{display:block;margin-top:8px;font-size:13px;font-weight:700;color:#6a7690;letter-spacing:.04em;line-height:1.3}
+.firma{display:flex;align-items:center;gap:10px;background:#fff4ea;border-radius:14px;padding:8px 10px;margin:0 0 10px}
+.fLogo{width:44px;height:44px;flex:none;border-radius:12px;background:var(--tur);display:grid;place-items:center;color:#fff;font-weight:900;font-size:14px;box-shadow:0 3px 0 var(--turk);overflow:hidden;text-align:center;line-height:1}
+.firma div{flex:1;min-width:0}.firma small{display:block;font-size:11px;font-weight:800;color:#a0663c;letter-spacing:.06em;text-transform:uppercase}
+.firma b{display:block;font-size:17px;font-weight:900;color:var(--laci);line-height:1.15;overflow-wrap:anywhere}
+@media (max-height:520px){.oyunAd span{font-size:30px}.oyunAd b{font-size:38px}.oyunAd small{margin-top:4px}}
+.fDegis{border:0;background:#fff;color:var(--tur);font:inherit;font-weight:800;font-size:13px;padding:8px 10px;border-radius:10px;box-shadow:0 2px 0 rgba(0,0,0,.08);cursor:pointer}
+.firmaForm{background:#fff4ea;border-radius:14px;padding:10px;margin:0 0 10px}
+.firmaForm label{display:block;font-weight:900;color:var(--laci);margin-bottom:6px}
+.firmaForm div{display:flex;gap:8px}
+.firmaForm input{flex:1;min-width:0;font:inherit;font-size:17px;font-weight:800;padding:10px 12px;border-radius:10px;border:2px solid #ffcfa8;color:var(--laci);background:#fff}
+.firmaForm input:focus{outline:none;border-color:var(--tur)}
+.firmaForm .btn{width:auto;padding:10px 16px;margin:0}
+.firmaForm small{display:block;margin-top:6px;color:#8a6a52;font-weight:600}
 .kutu{background:#fff;color:var(--koyu);border-radius:22px;padding:22px;width:min(430px,100%);max-height:100%;overflow:auto;box-shadow:0 10px 0 rgba(0,0,0,.12),0 24px 60px rgba(0,0,0,.3)}
 .logo{display:flex;align-items:center;gap:12px;margin-bottom:8px}
 .logo span{width:56px;height:56px;border-radius:16px;background:var(--tur);display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px;box-shadow:0 4px 0 var(--turk)}
@@ -210,7 +228,9 @@ details[open] summary{margin-bottom:6px}
 <div id="joy" hidden><div id="joyTop"></div></div>
 <div class="ortu" id="giris">
   <div class="kutu">
-    <div class="logo"><span>M.E</span><h1>M.E KARGO<small>İSTANBUL AKTARMA MERKEZİ</small></h1></div>
+    <div class="oyunAd"><span>İSTANBUL</span><b>KARGO</b><small>Bir kargocunun İstanbul'daki hayatı</small></div>
+    <div class="firma" id="firmaSatir"><span class="fLogo" id="firmaLogo">M.E</span><div><small>Senin firman</small><b id="firmaYaz">M.E KARGO</b></div><button class="fDegis" id="firmaDegis" type="button">✎ Değiştir</button></div>
+    <div class="firmaForm" id="firmaForm" hidden><label for="firmaGir">Kendi kargo firmanı kur! Adı ne olsun?</label><div><input id="firmaGir" maxlength="18" autocomplete="off" spellcheck="false" placeholder="M.E Kargo"><button class="btn" id="firmaKaydet" type="button">Tamam</button></div><small>Şube tabelasında, minibüste ve kolilerde bu ad yazacak.</small></div>
     <div id="seri" hidden></div>
     <div id="girisOzet" class="ozet" hidden></div>
     <p id="girisMetin">Sabah 07:00, Üsküdar. Bir kargo çalışanının hayatı: ilk iş günün!</p>
@@ -235,6 +255,7 @@ details[open] summary{margin-bottom:6px}
     <button class="btn ikinci" id="mMuzik">Müzik</button>
     <button class="btn ikinci" id="mBas">Günü baştan başlat</button>
     <button class="btn ikinci" id="mSifir">İlerlemeyi sıfırla</button>
+    <button class="btn ikinci" id="mFirma">Firma adı</button>
     <button class="btn ikinci" id="mEmek">Emeği geçenler</button>
     <p class="kucuk">Klavye: WASD yürü · Shift koş · E eylem</p>
   </div>

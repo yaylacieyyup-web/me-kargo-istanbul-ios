@@ -1,4 +1,4 @@
-# M.E Kargo: İstanbul · iPhone uygulaması
+# İstanbul Kargo · iPhone uygulaması
 
 3D kargo oyununun iPhone sürümü. Mac gerekmez: uygulamayı GitHub Actions'ın macOS makineleri derler ve TestFlight'a yükler.
 
@@ -10,12 +10,12 @@
 - `magaza/` · App Store ekran görüntüleri ve mağaza metinleri (`MAGAZA.md`).
 
 ## Paket kimliği
-`com.yaylacigames.mekargoistanbul` · görünen ad: **M.E Kargo**
+`com.yaylacigames.mekargoistanbul` · görünen ad: **İstanbul Kargo**
 
 ## Yayına alma adımları
 **Senin yapacakların (bir kez, Apple izin vermediği için otomatik olamaz):**
 1. **Secrets:** Repo → Settings → Secrets and variables → Actions → New repository secret. Mucid'de (copstik-ios) kullandığın 4 anahtarın aynısı: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`.
-2. **App Store Connect → Uygulamalar → + → Yeni Uygulama:** iOS, ad "M.E Kargo: İstanbul", dil Türkçe, paket kimliği `com.yaylacigames.mekargoistanbul` (listede yoksa önce Actions → Hazırlık), SKU `mekargoistanbul`.
+2. **App Store Connect → Uygulamalar → + → Yeni Uygulama:** iOS, ad "İstanbul Kargo", dil Türkçe, paket kimliği `com.yaylacigames.mekargoistanbul` (listede yoksa önce Actions → Hazırlık), SKU `mekargoistanbul`.
 3. **İş (Business) → Ücretli Uygulamalar Sözleşmesi:** kabul et, banka ve vergi bilgilerini gir. Ücretsiz Mucid için gerekmemişti; ücretli satış için şart.
 4. **Uygulama Gizliliği:** uygulamanın sayfasında "Uygulama Gizliliği" → Başla → "Hayır, veri toplamıyoruz" → Yayınla. (Apple bunu API ile açmıyor.)
 
