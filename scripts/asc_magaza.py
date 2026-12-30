@@ -1,7 +1,7 @@
 """App Store Connect: mağaza sayfasını doldur (metinler, kategori, yaş sınırı, ekran görüntüleri, fiyat,
 inceleme iletişim bilgisi), build bağla, istenirse incelemeye gönder. Her adım tekrar çalıştırılabilir.
 Uygulamanın App Store Connect'te açılmış olması gerekir (Apple, uygulama açmayı API ile izin vermiyor)."""
-import os, sys, time, json, glob, hashlib, jwt, requests
+import os, re, sys, time, json, glob, hashlib, jwt, requests
 
 KEY_ID, ISSUER, P8 = os.environ["KEY_ID"].strip(), os.environ["ISSUER_ID"].strip(), os.environ["KEY_P8"].strip() + "\n"
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -58,7 +58,7 @@ if ar:
         if isinstance(v, bool) or k in ("gambling", "unrestrictedWebAccess", "seventeenPlus", "lootBox", "advertising",
                                        "messagingAndChat", "userGeneratedContent", "parentalControls", "ageAssurance", "healthOrWellnessTopics"):
             yeni[k] = False
-        elif k in ("kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl"):
+        elif k in ("kidsAgeBand", "ageRatingOverride", "ageRatingOverrideV2", "koreaAgeRatingOverride", "developerAgeRatingInfoUrl") or "grac" in k.lower() or "korea" in k.lower():
             continue
         else:
             yeni[k] = "NONE"
@@ -69,7 +69,8 @@ if ar:
         if r.ok: print("  tüm sorular: yok / hayır"); break
         degisti = False
         for e in r.json().get("errors", []):
-            alan = (e.get("source") or {}).get("pointer", "").split("/")[-1]; det = e.get("detail", "")
+            det = e.get("detail", ""); alan = (e.get("source") or {}).get("pointer", "").split("/")[-1]
+            if not alan: mm = re.search(r"attribute '(\w+)'", det); alan = mm.group(1) if mm else ""
             if alan in yeni and "Expected a BOOLEAN" in det: yeni[alan] = False; degisti = True
             elif alan in yeni and "Expected a STRING" in det: yeni[alan] = "NONE"; degisti = True
             elif alan in yeni and ("not allowed" in det or "cannot" in det.lower() or "invalid" in det.lower()): yeni.pop(alan); degisti = True
