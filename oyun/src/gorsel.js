@@ -584,7 +584,7 @@ export function gorselKur(R, scene, cam) {
   /* gölgeler */
   function csmKur(k) {
     if (durum.csm) { durum.csm.remove(); durum.csm.dispose(); }
-    const ayar = ADIM >= 3 ? (k >= 2 ? { n: 4, b: [3, 12, 40, 140], ms: 2048 } : k === 1 ? { n: 3, b: [5, 22, 140], ms: 1024 } : { n: 1, b: [140], ms: 512 })
+    const ayar = ADIM >= 3 ? (k >= 2 ? { n: 4, b: [3, 12, 40, 140], ms: 2048 } : k === 1 ? { n: 3, b: [5, 22, 140], ms: 1024 } : { n: 1, b: [32], ms: 1024 })
       : { n: 1, b: [140], ms: k >= 2 ? 2048 : 1024 };
     const csm = new CSM({
       maxFar: 140, cascades: ayar.n, mode: 'custom', parent: scene, shadowMapSize: ayar.ms, lightDirection: GUNES_YON.clone().negate(),
@@ -592,7 +592,7 @@ export function gorselKur(R, scene, cam) {
       customSplitsCallback: (n, near, far, br) => { for (let i = 0; i < n; i++) br.push(ayar.b[i] / far); },
     });
     csm.fade = false;
-    csm.lights.forEach((l, i) => { l.color.copy(GUNES_RENK); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.6 * ayar.b[i] * 2.0 / ayar.ms * 4; l.castShadow = k > 0; });
+    csm.lights.forEach((l, i) => { l.color.copy(GUNES_RENK); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.6 * ayar.b[i] * 2.0 / ayar.ms * 4; l.castShadow = true; });
     if (ADIM < 3) { csm.lights.forEach((l, i) => { if (i > 0) l.visible = false; }); }
     // ADIM<3: tek ışık, eski gibi oyuncunun etrafına oturan sabit gölge kutusu yerine tek kademe
     if (k === 0) csm.lights.forEach((l, i) => { l.visible = i === 0; });
@@ -630,8 +630,9 @@ export function gorselKur(R, scene, cam) {
     if (durum.kup) { durum.kup.rt.dispose(); durum.kup.p[0]?.dispose(); durum.kup.p[1]?.dispose(); }
     durum.kup = null;
     // kalite 0: ortam ışığı aynı gökyüzünden ama ucuz yoldan (SH sonda), yansıma haritası yok
-    durum.sonda.visible = ADIM >= 2 && k === 0;
-    if (k === 0) { scene.environment = null; return; }
+    // hafif ayar da gökyüzü ortam ışığını kullanır (tek doku okuması, ucuz): yoksa gölgedeki duvarlar kapkara kalıyordu
+    durum.sonda.visible = false;
+    if (k === 0) { if (ADIM >= 2) scene.environment = gokEnv.texture; return; }
     // adım 4 geri alındı: sahne küpü resmi bulandırıyordu (k9 karşılaştırması); ?kup=1 ile denenir
     if (ADIM < 4 || !q.has('kup')) { if (ADIM >= 2) scene.environment = gokEnv.texture; return; }
     const boy = k >= 2 ? 256 : 128;
@@ -662,7 +663,9 @@ export function gorselKur(R, scene, cam) {
 
   function kaliteAyarla(k) {
     durum.kalite = k; KALITE = k;
-    R.shadowMap.enabled = k > 0; R.shadowMap.type = THREE.PCFShadowMap;
+    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
+    // hafif ayar: tek kademe yakın gölge, her karede değil 3 karede bir hesaplanır (saklanan gölge)
+    R.shadowMap.autoUpdate = k > 0; durum.golgeSay = 0;
     csmKur(k);
     kupKur(k);
     durum.son = k > 0 && ADIM >= 3;
@@ -677,6 +680,7 @@ export function gorselKur(R, scene, cam) {
   function ciz(dt) {
     zaman += dt;
     durum.csm.update();
+    if (durum.kalite === 0 && (durum.golgeSay++ % 3 === 0)) R.shadowMap.needsUpdate = true;
     CSMU.cameraNear.value = cam.near; CSMU.shadowFar.value = Math.min(cam.far, 140);
     if (durum.kup && (++durum.sayac % durum.kup.aralik === 0)) kupGuncelle();
     if (!durum.son) { R.setRenderTarget(null); R.render(scene, cam); return; }

@@ -69,7 +69,7 @@ function kaliteKur() {
   const k = S.kalite;
   R.setPixelRatio(Math.min(devicePixelRatio || 1, [MOBIL ? 1.3 : 1, 1.5, 2][k]));
   gorsel.kalite(k);
-  for (const b of bloblar) b.visible = k === 0;
+  for (const b of bloblar) b.visible = false; // artık her ayarda gerçek gölge var
   scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true)); });
   boyut();
 }
@@ -814,7 +814,7 @@ class Kisi {
     if (!this.kok.visible) return;
     this.mixer.update(dt);
     // animasyon paketinde kalça yüksekliği yok: oturan/çömelen karakteri oturağa indir
-    const dus = OTURMA_DUS[this.curAd] || 0;
+    const dus = (OTURMA_DUS[this.curAd] || 0) + (this.curAd === 'Sandalye' ? this.ekDus || 0 : 0); // yatak sandalyeden alçak
     this.m.position.y = dt > 0.2 ? -dus : lerp(this.m.position.y, -dus, Math.min(1, dt * (-dus > this.m.position.y ? 3.2 : 7))); // kalkarken yavaş, otururken hızlı
     if (this.konusT > 0) this.konusT -= dt;
     if (this.egilT > 0) this.egilT -= dt;
@@ -2130,7 +2130,8 @@ function mudurGuncelle(dt) {
 
 /* ================= v5: gerçek bir iş günü (ev → yol → rampa → depo → öğle → gişe/dağıtım → akşam) ================= */
 const EV = new THREE.Vector3(-60, 0, 52);
-const EV_OTUR = { x: 0.32, z: 0.55 };
+const EV_OTUR = { x: -0.1, z: 0.55 }; // kalça yatağın kenarında (yatak x: -1.30…-0.10)
+const EV_KALK_X = 0.62; // kalkınca durulan yer
 const SOKAK_Z = 15;
 const KAPI_X = -4.3;
 const BANKO = { x: -4.3, z: 6.3 };
@@ -3586,7 +3587,7 @@ function evBasla() {
   G.faz = 'ev'; G.dkH = 420; G.dk = 420;
   G.alarm = true; G.yatakta = true; G.alarmT = 0; G.alarmSure = 0; G.kahvalti = false; G.bilet = false; G.cikiyor = false;
   oyuncu.kok.visible = true; oyuncu.tasHedef = 0; ovx = ovz = 0;
-  oyuncu.kok.position.set(EV.x + EV_OTUR.x, 0, EV.z + EV_OTUR.z); oyuncu.yon = Math.PI / 2; oyuncu.kok.rotation.y = oyuncu.yon;
+  oyuncu.ekDus = 0.11; oyuncu.kok.position.set(EV.x + EV_OTUR.x, 0, EV.z + EV_OTUR.z); oyuncu.yon = Math.PI / 2; oyuncu.kok.rotation.y = oyuncu.yon;
   oyuncu.oynat('Sandalye', 0);
   kamYaw = 2.25; kamPitch = 0.42;
   cam.position.set(EV.x + 2.0, 1.9, EV.z - 1.2);
@@ -3609,7 +3610,7 @@ function yataktanKalk() {
   if (!G.yatakta) return;
   G.yatakta = false; kilit = 1.9;
   // yataktan yavaşça kalk: ışınlanma yerine 0,8 sn'de yatağın kenarından öne kay, animasyon yumuşak geçsin
-  G.kalk = { t: 0, x0: oyuncu.kok.position.x, x1: EV.x + EV_OTUR.x + 0.3 };
+  G.kalk = { t: 0, x0: oyuncu.kok.position.x, x1: EV.x + EV_KALK_X }; oyuncu.ekDus = 0;
   oyuncu.oynat('Gerin', 0.8);
   ses('dusme', 0.15, 0.6);
 }
