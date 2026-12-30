@@ -11,9 +11,11 @@ for a in get("/apps?limit=50").get("data", []):
     at = a["attributes"]; print(f"\n== {at['name']} ({at['bundleId']})")
     vs = get(f"/apps/{a['id']}/appStoreVersions?limit=5").get("data", [])
     for v in vs: print("  sürüm", v["attributes"]["versionString"], v["attributes"]["appStoreState"])
-    ps = get(f"/apps/{a['id']}/appPriceSchedule/manualPrices?include=appPricePoint&limit=5")
+    ps = get(f"/appPriceSchedules/{a['id']}/manualPrices?include=appPricePoint&limit=5")
     nok = {i["id"]: i["attributes"] for i in ps.get("included", []) if i["type"] == "appPricePoints"}
     for m in ps.get("data", []):
         pp = (m.get("relationships", {}).get("appPricePoint", {}).get("data") or {}).get("id")
         print("  fiyat:", nok.get(pp, {}).get("customerPrice"), "başlangıç:", m["attributes"].get("startDate"))
     if "hata" in ps: print("  fiyat okunamadı:", ps["hata"])
+    iap = get(f"/apps/{a['id']}/inAppPurchasesV2?limit=20")
+    for i in iap.get("data", []): print("  uygulama içi satın alma:", i["attributes"].get("name"), i["attributes"].get("state"))
