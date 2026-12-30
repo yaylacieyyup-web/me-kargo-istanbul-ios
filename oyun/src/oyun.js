@@ -223,6 +223,8 @@ const engeller = [];
 const engel = (x0, x1, z0, z1) => engeller.push({ x0, x1, z0, z1 });
 const kamEngel = [];
 const gizli = new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide });
+const kamKutuG = new THREE.BoxGeometry(1, 1, 1);
+function kamKutu(w, h, d, x, y, z) { const p = new THREE.Mesh(kamKutuG, gizli); p.scale.set(w, h, d); p.position.set(x, y, z); p.updateMatrixWorld(); kamEngel.push(p); }
 function kamDuvar(w, h, x, y, z, rx, ry) { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), gizli); p.position.set(x, y, z); p.rotation.set(rx, ry, 0); p.updateMatrixWorld(); kamEngel.push(p); }
 
 /* ================= depo binası ================= */
@@ -313,7 +315,7 @@ function depoKur() {
   const kolon = (x, z) => {
     kutu(laci, 0.34, DH, 0.34, x, DH / 2, z);
     kutu(koruma, 0.46, 1.0, 0.46, x, 0.5, z);
-    engel(x - 0.25, x + 0.25, z - 0.25, z + 0.25); statik([0.46, DH, 0.46], [x, DH / 2, z]);
+    engel(x - 0.25, x + 0.25, z - 0.25, z + 0.25); statik([0.46, DH, 0.46], [x, DH / 2, z]); kamKutu(0.46, DH, 0.46, x, DH / 2, z);
   };
   for (const x of [-6.5, 6.5]) { kolon(x, -DZ + 0.25); kolon(x, DZ - 0.25); }
   for (const z of [-1.7, 5]) { kolon(-DX + 0.25, z); kolon(DX - 0.25, z); }
@@ -595,7 +597,7 @@ async function kur() {
     d.position.set(-0.4, 1.2, s * 1.012); if (s < 0) d.rotation.y = Math.PI;
     d.applyMatrix4(mb.matrixWorld); scene.add(d);
   }
-  engel(6.1, 11.7, 4.5, 6.7); statik([5.6, 2.6, 2.1], [8.9, 1.3, 5.6]);
+  engel(6.1, 11.7, 4.5, 6.7); statik([5.6, 2.6, 2.1], [8.9, 1.3, 5.6]); kamKutu(5.6, 2.6, 2.1, 8.9, 1.3, 5.6);
   const dg = tabela('DAĞITIM', P.tur, 1.8, 0.4, { parla: 0.12 }); dg.rotation.x = -Math.PI / 2; dg.position.set(9.0, 0.007, 3.85);
   // müdür odası
   const ofX0 = -DX, ofX1 = -9.4, ofZ0 = 6.0, ofZ1 = DZ;
@@ -607,7 +609,7 @@ async function kur() {
   kutu(L('#c4572a'), 0.9, 2.1, 0.06, ofX1 - 1.0, 1.05, ofZ0 - 0.02);
   kutu(L(P.sari), 0.06, 0.06, 0.18, ofX1 - 1.3, 1.05, ofZ0 - 0.08);
   const om = tabela('ŞUBE MÜDÜRÜ', P.tur, 1.6, 0.32, { parla: 0.2 }); om.position.set(ofCx + 0.6, 2.55, ofZ0 - 0.04); om.rotation.y = Math.PI;
-  engel(ofX0, ofX1 + 0.05, ofZ0 - 0.05, ofZ1); statik([ofW, 2.7, ofD], [ofCx, 1.35, ofCz]);
+  engel(ofX0, ofX1 + 0.05, ofZ0 - 0.05, ofZ1); statik([ofW, 2.7, ofD], [ofCx, 1.35, ofCz]); kamKutu(ofW, 2.7, ofD, ofCx, 1.35, ofCz);
   // su sebili, saksılar, yangın tüpleri, çöp kovası
   silindir(L('#f4f6f8'), 0.18, 1.0, -8.85, 0.5, 8.55); silindir(L('#7fc4ff', { e: 0.25 }), 0.15, 0.4, -8.85, 1.2, 8.55);
   engel(-9.1, -8.6, 8.3, 8.8);
@@ -670,6 +672,7 @@ function rafKur(gltf, x, z, ry, ilce) {
   statik([W, 2.6, 0.04], wpos(0, 1.3, -D / 2 - 0.02), q);
   const yatay = Math.abs(Math.sin(ry)) > 0.5;
   if (yatay) engel(x - D / 2 - 0.05, x + D / 2 + 0.05, z - W / 2 - 0.05, z + W / 2 + 0.05); else engel(x - W / 2 - 0.05, x + W / 2 + 0.05, z - D / 2 - 0.05, z + D / 2 + 0.05);
+  if (yatay) kamKutu(D, 2.6, W, x, 1.3, z); else kamKutu(W, 2.6, D, x, 1.3, z);
   const r = { mx: o.matrixWorld.clone(), q: q.clone(), ilce, on: wpos(0, 0, 1.25), ters: o.matrixWorld.clone().invert(), flas: 0 };
   if (ilce >= 0) {
     const il = ILCE[ilce];
@@ -1514,10 +1517,10 @@ function seriKontrol() {
 function sureBitti() {
   if (G.bitti) return; G.bitti = true;
   const kalan = koliler.filter(k => !k.bitti).length;
-  const ceza = kalan * 10; S.kasa -= ceza; kaydet();
+  const ceza = Math.min(kalan * 10, Math.max(0, S.kasa)); S.kasa -= ceza; kaydet(); // kasa eksiye düşmez
   ses('lose', 0.6);
   kart(`<h2>Mesai bitti</h2><p>${kalan} koli yerine ulaşmadı. Kemal Abi: "Olsun evlat, yarın telafi ederiz."</p>
-   <div class="satirlar"><div><span>Doğru rafa giden</span><b>${G.dogru} / ${G.n}</b></div><div><span>Gecikme cezası</span><b>−${ceza} ₺</b></div><div class="top"><span>Kasa</span><b>${TR(S.kasa)} ₺</b></div></div>
+   <div class="satirlar"><div><span>Doğru rafa giden</span><b>${G.dogru} / ${G.n}</b></div>${ceza ? `<div><span>Gecikme cezası</span><b>−${ceza} ₺</b></div>` : ''}<div class="top"><span>Kasa</span><b>${TR(S.kasa)} ₺</b></div></div>
    <button class="btn" id="kDevam">Günü tekrar oyna</button>`, () => { yeniGun(); hizliBasla(); });
 }
 
@@ -3048,9 +3051,9 @@ function zimmetHTML() {
   <p class="kucuk">Kurala uy: <b>son durağın kolisi en dibe</b>. Yani ters sırayla yükle (${G.duraklar.length} → 1). Kapıda koli aramazsın.</p>
   <button class="btn" id="kDevam">Zimmeti onayla</button>`;
 }
-function secim(html, secenekler) {
+function secim(html, secenekler, esit = false) {
   const k = $('kart');
-  k.innerHTML = '<div class="kutu">' + html + secenekler.map((s, i) => `<button class="btn${i ? ' ikinci' : ''}" id="sc${i}" style="margin-top:8px">${s.ad}</button>`).join('') + '</div>';
+  k.innerHTML = '<div class="kutu">' + html + secenekler.map((s, i) => `<button class="btn${i || esit ? ' ikinci' : ''}" id="sc${i}" style="margin-top:8px">${s.ad}</button>`).join('') + '</div>';
   k.hidden = false; durdu = true;
   secenekler.forEach((s, i) => { $('sc' + i).onclick = () => { k.hidden = true; durdu = false; bip(600, 0.06); s.f(); }; });
 }
@@ -3409,7 +3412,7 @@ function kodSor() {
       if (c === d.kod) { ses('good', 0.4); tarayiciFlas = 0.3; G.ts = d.odeme && !d.odendi ? 'odeme' : 'ver'; mesaj('Kod doğru ✓', 'iyi', 1.6); }
       else { G.kodHata = (G.kodHata || 0) + 1; ses('lose', 0.3); mesaj('Kod yanlış! Tekrar sor.', 'kotu', 2.2); G.ts = 'kod'; }
       teslimRehber();
-    } })));
+    } })), true);
   }, 2300);
 }
 function tahsilEt() {
@@ -3933,5 +3936,5 @@ window.__oyun = {
   set yaw(v) { kamYaw = v; }, set pitch(v) { kamPitch = v; }, BANT, oyunaGec, cam, scene, get elde() { return elde; }, world, R,
   testBosalt() { G.ogleOldu = true; for (const k of koliler) { if (k.bitti) continue; k.okundu = true; etiketYenile(k); const r = raflar.find(r => r.ilce === k.ilce); const y = rafYeri(r, k); if (y) tweenBasla(k, y, 0.1, 0, null, r.q); } },
   TRAFIK, YAYA, gorsel, get SV() { return SV; }, MBINA, MAHALLE, YOLLAR, surusHedef, vanArka, rotaBul, KALDIRIMLI, testDagitim(n = 3) { G.yukIlce = 0; G.servisN = n; G.duraklar = durakPlan(n); G.yuklenen = 0; G.sirasiz = 0; G.hasar = 0; G.tahsilat = 0; G.iade = 0; G.ceza = 0; G.teslimPrim = 0; G.km = 0; dagitimBasla(); }, get musteriler2() { return musteriler; },
-  get ayse() { return ayse; }, MARKA, markaYenile, get kedi() { return kedi; }, get mudur() { return mudur; }, ayseKur, konus, sansCark, xpEkle, ligTablo, get calisanlar() { return calisanlar; }, get musteriler() { return musteriler; }, get aktifMus() { return aktifMus; }, BINA, KOLTUK, gunSonu, sokakBasla, otobusBekle, get otobus() { return otobus; }, kalk, DURAK1, DURAK2, EV, serbest, set OTUR_GERI(v) { OTUR_GERI = v; }, evBasla, yolBasla, girisBasla, yanastirBasla, ogleBasla, ogledenSonraBasla, dagitimBasla, snAtla, get SN() { return SN; }, araba, get van() { return van; }, elCay, get cayBardak() { return cayBardak; }, perde, kamyon: () => kamyon,
+  get ayse() { return ayse; }, MARKA, markaYenile, hedefBul, get G2() { return { durdu, elde: !!elde, kilit }; }, get kedi() { return kedi; }, get mudur() { return mudur; }, ayseKur, konus, sansCark, xpEkle, ligTablo, get calisanlar() { return calisanlar; }, get musteriler() { return musteriler; }, get aktifMus() { return aktifMus; }, BINA, KOLTUK, gunSonu, sokakBasla, otobusBekle, get otobus() { return otobus; }, kalk, DURAK1, DURAK2, EV, serbest, set OTUR_GERI(v) { OTUR_GERI = v; }, evBasla, yolBasla, girisBasla, yanastirBasla, ogleBasla, ogledenSonraBasla, dagitimBasla, snAtla, get SN() { return SN; }, araba, get van() { return van; }, elCay, get cayBardak() { return cayBardak; }, perde, kamyon: () => kamyon,
 };

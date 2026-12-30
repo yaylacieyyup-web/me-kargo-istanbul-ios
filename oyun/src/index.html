@@ -79,6 +79,13 @@ svg{width:26px;height:26px;flex:none}
 .firma div{flex:1;min-width:0}.firma small{display:block;font-size:11px;font-weight:800;color:#a0663c;letter-spacing:.06em;text-transform:uppercase}
 .firma b{display:block;font-size:17px;font-weight:900;color:var(--laci);line-height:1.15;overflow-wrap:anywhere}
 @media (max-height:520px){.oyunAd span{font-size:30px}.oyunAd b{font-size:38px}.oyunAd small{margin-top:4px}}
+#giris #basla{position:sticky;bottom:0;z-index:1}
+@media (max-height:520px) and (orientation:landscape){
+#giris .kutu{display:grid;width:min(760px,100%);grid-template-columns:1fr 1fr;column-gap:20px;align-items:center;padding:16px 20px}
+#giris .gSag{max-height:calc(100vh - 60px);overflow:auto}
+#menu .kutu{width:min(640px,100%);grid-template-columns:1fr 1fr;padding:16px 20px}
+#menu .kutu>h2,#menu #mDevam,#menu .kucuk{grid-column:1/-1}
+}
 .fDegis{border:0;background:#fff;color:var(--tur);font:inherit;font-weight:800;font-size:13px;padding:8px 10px;border-radius:10px;box-shadow:0 2px 0 rgba(0,0,0,.08);cursor:pointer}
 .firmaForm{background:#fff4ea;border-radius:14px;padding:10px;margin:0 0 10px}
 .firmaForm label{display:block;font-weight:900;color:var(--laci);margin-bottom:6px}
@@ -228,12 +235,15 @@ details[open] summary{margin-bottom:6px}
 <div id="joy" hidden><div id="joyTop"></div></div>
 <div class="ortu" id="giris">
   <div class="kutu">
+    <div class="gSol">
     <div class="oyunAd"><span>İSTANBUL</span><b>KARGO</b><small>Bir kargocunun İstanbul'daki hayatı</small></div>
     <div class="firma" id="firmaSatir"><span class="fLogo" id="firmaLogo">M.E</span><div><small>Senin firman</small><b id="firmaYaz">M.E KARGO</b></div><button class="fDegis" id="firmaDegis" type="button">✎ Değiştir</button></div>
     <div class="firmaForm" id="firmaForm" hidden><label for="firmaGir">Kendi kargo firmanı kur! Adı ne olsun?</label><div><input id="firmaGir" maxlength="18" autocomplete="off" spellcheck="false" placeholder="M.E Kargo"><button class="btn" id="firmaKaydet" type="button">Tamam</button></div><small>Şube tabelasında, minibüste ve kolilerde bu ad yazacak.</small></div>
+    <p id="girisMetin">Sabah 07:00, Üsküdar. Bir kargo çalışanının hayatı: ilk iş günün!</p>
+    </div>
+    <div class="gSag">
     <div id="seri" hidden></div>
     <div id="girisOzet" class="ozet" hidden></div>
-    <p id="girisMetin">Sabah 07:00, Üsküdar. Bir kargo çalışanının hayatı: ilk iş günün!</p>
     <ol class="adim" id="adimlar">
       <li>Kalk, alarmı kapat, otobüsle işe git</li>
       <li>Kamyonu boşalt, okut, rafa diz</li>
@@ -242,6 +252,7 @@ details[open] summary{margin-bottom:6px}
     <div id="yuk"><div id="yukBar"></div></div>
     <p id="yukleniyor">Şube hazırlanıyor…</p>
     <button class="btn" id="basla" hidden>Vardiyaya başla</button>
+    </div>
   </div>
 </div>
 <div class="ortu" id="kart" hidden></div>
