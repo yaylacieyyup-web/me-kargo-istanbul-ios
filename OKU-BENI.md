@@ -12,13 +12,17 @@
 ## Paket kimliği
 `com.yaylacigames.mekargoistanbul` · görünen ad: **M.E Kargo**
 
-## Yayına alma adımları (bir kez)
-1. **Secrets:** Repo → Settings → Secrets and variables → Actions. Kargo Simülatör'de kullandığın 4 anahtarın aynısını ekle: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`.
-2. **Actions → Hazırlık → Run workflow:** anahtarları kontrol eder, paket kimliğini Apple'da oluşturur.
-3. **App Store Connect → Uygulamalar → + → Yeni Uygulama:** platform iOS, ad "M.E Kargo: İstanbul", dil Türkçe, paket kimliği `com.yaylacigames.mekargoistanbul`, SKU `mekargoistanbul`.
-4. **Actions → iOS → Run workflow:** imzalı derler, TestFlight'a yükler (yaklaşık 20 dakika). iPhone'daki TestFlight uygulamasından dene.
-5. **Ücretli satış için:** App Store Connect → İş (Business) → **Ücretli Uygulamalar Sözleşmesi**'ni kabul et, banka ve vergi bilgilerini gir. Bu olmadan ücretli uygulama satılamaz.
-6. `magaza/MAGAZA.md`'deki metinleri ve ekran görüntülerini gir, fiyatı seç, yapıyı (build) seç, **İncelemeye Gönder**.
+## Yayına alma adımları
+**Senin yapacakların (bir kez, Apple izin vermediği için otomatik olamaz):**
+1. **Secrets:** Repo → Settings → Secrets and variables → Actions → New repository secret. Mucid'de (copstik-ios) kullandığın 4 anahtarın aynısı: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`.
+2. **App Store Connect → Uygulamalar → + → Yeni Uygulama:** iOS, ad "M.E Kargo: İstanbul", dil Türkçe, paket kimliği `com.yaylacigames.mekargoistanbul` (listede yoksa önce Actions → Hazırlık), SKU `mekargoistanbul`.
+3. **İş (Business) → Ücretli Uygulamalar Sözleşmesi:** kabul et, banka ve vergi bilgilerini gir. Ücretsiz Mucid için gerekmemişti; ücretli satış için şart.
+4. **Uygulama Gizliliği:** uygulamanın sayfasında "Uygulama Gizliliği" → Başla → "Hayır, veri toplamıyoruz" → Yayınla. (Apple bunu API ile açmıyor.)
+
+**Gerisi otomatik (Claude da çalıştırabilir):**
+- **Actions → Hazırlık:** anahtarları kontrol eder, paket kimliğini oluşturur.
+- **Actions → iOS:** imzalı derler, TestFlight'a yükler.
+- **Actions → App Store sayfası + inceleme:** açıklama, anahtar kelimeler, kategori, yaş sınırı (4+), 5 ekran görüntüsü, fiyat (2,99 $ / Türkiye'de eşdeğeri), inceleme iletişim bilgisi (Mucid'den), build bağlama. "İncelemeye gönder" işaretlenirse Apple'a gönderir.
 
 ## Oyunu güncellemek
 Oyunda değişiklik `oyun/` klasörüne yapılır. `main`'e her gönderimde imzasız deneme derlemesi çalışır. Yeni sürüm için `ios-config.json`'daki `version`'ı artır (1.1 gibi) ve **Actions → iOS → Run workflow**.

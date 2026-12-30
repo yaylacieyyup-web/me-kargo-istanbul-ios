@@ -1,0 +1,20 @@
+name: App Store sayfası + inceleme
+on:
+  workflow_dispatch:
+    inputs:
+      build: {description: "Build numarası (boş = en son yüklenen)", default: ""}
+      submit: {description: "İncelemeye gönder", type: boolean, default: false}
+jobs:
+  magaza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pyjwt cryptography requests
+      - run: python3 scripts/asc_magaza.py
+        env:
+          KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          BUILD: ${{ inputs.build }}
+          SUBMIT: ${{ inputs.submit }}
