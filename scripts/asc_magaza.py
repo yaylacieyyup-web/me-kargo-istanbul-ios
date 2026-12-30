@@ -62,8 +62,18 @@ if ar:
             continue
         else:
             yeni[k] = "NONE"
-    if req("PATCH", f"/ageRatingDeclarations/{ar['data']['id']}", {"data": {"type": "ageRatingDeclarations", "id": ar["data"]["id"], "attributes": yeni}}, dur=False) is not None:
-        print("  tüm sorular: yok / hayır")
+    # Apple yeni sorular ekledikçe tipler değişiyor: hatadan doğru tipi öğrenip yeniden dene
+    for deneme in range(4):
+        r = requests.patch(API + f"/ageRatingDeclarations/{ar['data']['id']}", headers={"Authorization": "Bearer " + tok(), "Content-Type": "application/json"},
+                           data=json.dumps({"data": {"type": "ageRatingDeclarations", "id": ar["data"]["id"], "attributes": yeni}}), timeout=90)
+        if r.ok: print("  tüm sorular: yok / hayır"); break
+        degisti = False
+        for e in r.json().get("errors", []):
+            alan = (e.get("source") or {}).get("pointer", "").split("/")[-1]; det = e.get("detail", "")
+            if alan in yeni and "Expected a BOOLEAN" in det: yeni[alan] = False; degisti = True
+            elif alan in yeni and "Expected a STRING" in det: yeni[alan] = "NONE"; degisti = True
+            elif alan in yeni and ("not allowed" in det or "cannot" in det.lower() or "invalid" in det.lower()): yeni.pop(alan); degisti = True
+        if not degisti: print("  (uyarı) yaş sınırı:", r.status_code, r.text[:800]); uyari.append("yas"); break
 
 adim("Sürüm " + VER)
 vs = req("GET", f"/apps/{APP}/appStoreVersions?filter[platform]=IOS&limit=20")["data"]
