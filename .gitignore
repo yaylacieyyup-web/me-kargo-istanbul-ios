@@ -1,0 +1,9 @@
+node_modules/
+build/
+.DS_Store
+*.p8
+__pycache__/
+www/
+oyun/node_modules/
+oyun/dist/
+oyun/tools/ikon/ikon.bundle.js

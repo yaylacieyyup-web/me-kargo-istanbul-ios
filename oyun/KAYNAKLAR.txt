@@ -1,0 +1,11 @@
+M.E Kargo: İstanbul — kullanılan hazır varlıklar (ticari kullanım serbest)
+
+Karakterler ve animasyonları (sen, Kemal Abi, Ayşe Hanım, Hasan Usta, Zeynep, Murat, müşteriler): Microsoft Rocketbox Avatar Library (MIT Lisansı, Copyright (c) 2020 Microsoft, github.com/microsoft/Microsoft-Rocketbox); lisans metni: assets/ROCKETBOX_LICENSE.txt. Oyuncunun tişörtü M.E Kargo logosuyla boyandı, animasyonlar iskelete uyarlandı
+Kamyon, M.E Kargo minibüsü, otomobil, ev eşyaları, yemekhane masası, müşteri bankosu, yemek tepsisi, İstanbul sokağı, raflar, konveyör bant ve tarayıcı, palet, çay ocağı, kedi Sarman: Blender ile bu oyun için modellendi
+Müzik ve ses efektleri (korna, miyav, çay, koli düşmesi, yazar kasa): bu oyun için ElevenLabs ile üretildi; diğer kısa sesler Otağ oyunu için ElevenLabs ile üretilen sesler
+3D motor: three.js (MIT), fizik: cannon-es (MIT), model sıkıştırma: meshoptimizer (MIT)
+Yazı tipi: Archivo (SIL Open Font License)
+Doku fotoğrafları (asfalt, kilit taşı kaldırım, sıva, taş kaplama, beton bordür): Poly Haven (CC0, polyhaven.com) — asphalt_02, concrete_pavers, plastered_wall, castle_wall_varriation, concrete_wall_007
+Ağaçlar: Poly Haven (CC0, polyhaven.com) — tree_small_02 ve island_tree_02; Blender ile oyun için sadeleştirildi (yapraklar kart demetine çevrildi)
+Otomobil, taksi ve M.E Kargo minibüsü: Blender'da bu oyun için sıfırdan yeniden modellendi (blender/araclar.py)
+Sahil yolu, iki uzak mahalle (sokaklar, kaldırımlar, deniz, korkuluk, tabelalar): bu oyun için kodla kuruldu

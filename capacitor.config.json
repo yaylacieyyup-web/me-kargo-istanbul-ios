@@ -1,0 +1,12 @@
+{
+  "appId": "com.yaylacigames.mekargoistanbul",
+  "appName": "M.E Kargo İstanbul",
+  "webDir": "www",
+  "backgroundColor": "#14203f",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false,
+    "preferredContentMode": "mobile"
+  }
+}
