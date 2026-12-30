@@ -30,6 +30,8 @@ try {
     if (e) { S.gun = e.gun || 1; S.kasa = e.kasa || 0; S.toplam = e.toplam || 0; if (e.kalite != null) S.kalite = Math.min(2, e.kalite); }
   }
 } catch (e) {}
+// iPhone'da tam grafik belleği aşıp sahneyi kaybettiriyordu: telefonda hafif başla (menüden yükseltilebilir)
+if (MOBIL && !S.kalV2) { S.kalite = 0; S.kalV2 = 1; }
 const kaydet = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 /* ================= renkler ================= */
@@ -50,6 +52,13 @@ R.outputColorSpace = THREE.SRGBColorSpace;
 R.toneMapping = THREE.NeutralToneMapping;
 R.toneMappingExposure = 1.0;
 R.shadowMap.type = THREE.PCFShadowMap;
+cv.addEventListener('webglcontextlost', e => {
+  e.preventDefault();
+  if (S.kalite > 0) S.kalite = 0; S.baglamKayip = (S.baglamKayip || 0) + 1; kaydet();
+  const m = document.createElement('div'); m.textContent = 'Grafik yeniden başlatılıyor…';
+  m.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;background:#14203f;color:#fff;font:700 20px sans-serif;z-index:99';
+  document.body.appendChild(m); setTimeout(() => location.reload(), 900);
+}, false);
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(58, 1, 0.08, 140);
 // görüntü: güneş, gökyüzü, gölge, yansıma, son işlem → gorsel.js
@@ -58,7 +67,7 @@ gorsel.kalite(S.kalite);
 
 function kaliteKur() {
   const k = S.kalite;
-  R.setPixelRatio(Math.min(devicePixelRatio || 1, [1, 1.5, 2][k]));
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, [MOBIL ? 1.3 : 1, 1.5, 2][k]));
   gorsel.kalite(k);
   for (const b of bloblar) b.visible = k === 0;
   scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true)); });
@@ -806,7 +815,7 @@ class Kisi {
     this.mixer.update(dt);
     // animasyon paketinde kalça yüksekliği yok: oturan/çömelen karakteri oturağa indir
     const dus = OTURMA_DUS[this.curAd] || 0;
-    this.m.position.y = dt > 0.2 ? -dus : lerp(this.m.position.y, -dus, Math.min(1, dt * 7));
+    this.m.position.y = dt > 0.2 ? -dus : lerp(this.m.position.y, -dus, Math.min(1, dt * (-dus > this.m.position.y ? 3.2 : 7))); // kalkarken yavaş, otururken hızlı
     if (this.konusT > 0) this.konusT -= dt;
     if (this.egilT > 0) this.egilT -= dt;
     this.tasW = lerp(this.tasW, this.tasHedef, Math.min(1, dt * 9));
@@ -1933,7 +1942,7 @@ function menuYaz() {
   $('mMuzik').textContent = 'Müzik: ' + (S.muzik ? 'Açık' : 'Kapalı');
 }
 $('bMenu').onclick = menuAc;
-$('mDevam').onclick = () => { $('menu').hidden = true; durdu = false; };
+$('mDevam').onclick = () => { $('menu').hidden = true; durdu = false; sesUyandir(); };
 $('mKalite').onclick = () => { S.kalite = (S.kalite + 2) % 3; kaydet(); kaliteKur(); menuYaz(); fpsOlc = null; };
 $('mSes').onclick = () => { S.ses = S.ses ? 0 : 1; kaydet(); acHazir(); menuYaz(); };
 $('mMuzik').onclick = () => { S.muzik = S.muzik ? 0 : 1; kaydet(); muzikDene(); muzikSes(); menuYaz(); };
@@ -3586,6 +3595,7 @@ function evBasla() {
   if (S.gun === 1) setTimeout(() => G.faz === 'ev' && mesaj('Kalk, <b>masadaki telefona</b> git.', '', 4), 2200);
 }
 function evGuncelle(dt) {
+  if (G.kalk) { const k = G.kalk; k.t = Math.min(1, k.t + dt / 0.8); const e = k.t * k.t * (3 - 2 * k.t); oyuncu.kok.position.x = k.x0 + (k.x1 - k.x0) * e; if (k.t >= 1) G.kalk = null; }
   G.dkH = Math.min(440, G.dkH + dt * 0.5);
   const lx = oyuncu.kok.position.x - EV.x, lz = oyuncu.kok.position.z - EV.z;
   if (!G.alarm && !G.cikiyor && kilit <= 0 && lx > 2.12 && Math.abs(lz - EV_KAPI.z) < 0.5) evCik();
@@ -3598,8 +3608,9 @@ function evGuncelle(dt) {
 function yataktanKalk() {
   if (!G.yatakta) return;
   G.yatakta = false; kilit = 1.9;
-  oyuncu.kok.position.x = EV.x + EV_OTUR.x + 0.3;
-  oyuncu.oynat('Gerin', 0.45);
+  // yataktan yavaşça kalk: ışınlanma yerine 0,8 sn'de yatağın kenarından öne kay, animasyon yumuşak geçsin
+  G.kalk = { t: 0, x0: oyuncu.kok.position.x, x1: EV.x + EV_OTUR.x + 0.3 };
+  oyuncu.oynat('Gerin', 0.8);
   ses('dusme', 0.15, 0.6);
 }
 function alarmKapat() {
@@ -3824,6 +3835,7 @@ function sesUyandir() {
   if (!AC) return;
   if (AC.state !== 'running') { AC.resume().catch(() => {}); setTimeout(() => { if (AC && AC.state !== 'running' && !document.hidden) acYenile(); }, 700); }
   if (muzikEl && muzikEl.paused && S.muzik) muzikEl.play().catch(() => {});
+  else if (!muzikEl && S.muzik && AC) muzikDene(); // iOS çalmayı reddettiyse bir sonraki dokunuşta yeniden dene
 }
 function acYenile() {
   try { AC.close(); } catch (e) {}
@@ -3846,7 +3858,7 @@ function boyut() {
 }
 addEventListener('resize', boyut);
 const saat = new THREE.Clock();
-let fpsOlc = /[?&]sabit/.test(location.search) ? null : { t: 0, n: 0 }; // ?sabit: yalnızca test (kalite kendiliğinden düşmesin)
+let fpsOlc = /[?&]sabit/.test(location.search) ? null : { bas: 0, n: 0 }; // ?sabit: yalnızca test (kalite kendiliğinden düşmesin)
 function dongu() {
   const dt = Math.min(0.05, saat.getDelta());
   if (oyuncu && G) {
@@ -3864,10 +3876,13 @@ function dongu() {
     konfetiGuncelle(dt); popGuncelle(dt); balonGuncelle(durdu ? 0 : dt);
   }
   gorsel.ciz(dt);
-  if (fpsOlc && G && G.faz === 'oyun' && !durdu) {
-    fpsOlc.t += dt; fpsOlc.n++;
-    if (fpsOlc.t > 4) { const fps = fpsOlc.n / fpsOlc.t; if (fps < 36 && S.kalite > 0) { S.kalite--; kaydet(); kaliteKur(); fpsOlc = { t: 0, n: 0 }; } else fpsOlc = null; }
-  }
+  if (fpsOlc && G && !durdu && !document.hidden && $('kart').hidden) {
+    const simdi = performance.now();
+    if (!fpsOlc.bas) { fpsOlc.bas = simdi; fpsOlc.n = 0; }
+    fpsOlc.n++;
+    const sn = (simdi - fpsOlc.bas) / 1000;
+    if (sn > 5) { const fps = fpsOlc.n / sn; fpsOlc.bas = simdi; fpsOlc.n = 0; if (fps < 32 && S.kalite > 0) { S.kalite--; kaydet(); kaliteKur(); } }
+  } else if (fpsOlc) fpsOlc.bas = 0;
   requestAnimationFrame(dongu);
 }
 boyut();
