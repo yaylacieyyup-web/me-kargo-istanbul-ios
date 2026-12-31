@@ -8,7 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { gorselKur, GercekMat, GercekFizik, yuzeyAyarla, fizikliMi, gercekOnce, gercekAnahtar } from './gorsel.js';
+import { gorselKur, GercekMat, GercekFizik, yuzeyAyarla, fizikliMi, gercekOnce, gercekAnahtar, ADIM } from './gorsel.js';
 
 const $ = id => document.getElementById(id);
 const TR = n => Math.round(n).toLocaleString('tr-TR');
@@ -69,7 +69,7 @@ function kaliteKur() {
   const k = S.kalite;
   R.setPixelRatio(Math.min(devicePixelRatio || 1, [MOBIL ? 1.3 : 1, 1.5, 2][k]));
   gorsel.kalite(k);
-  for (const b of bloblar) b.visible = false; // artık her ayarda gerçek gölge var
+  for (const b of bloblar) b.visible = k === 0 && ADIM < 3; // gerçek gölge yoksa (test modu) yuvarlak gölge
   scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => (m.needsUpdate = true)); });
   boyut();
 }
@@ -1528,9 +1528,17 @@ function sureBitti() {
   const kalan = koliler.filter(k => !k.bitti).length;
   const ceza = Math.min(kalan * 10, Math.max(0, S.kasa)); S.kasa -= ceza; kaydet(); // kasa eksiye düşmez
   ses('lose', 0.6);
-  kart(`<h2>Mesai bitti</h2><p>${kalan} koli yerine ulaşmadı. Kemal Abi: "Olsun evlat, yarın telafi ederiz."</p>
-   <div class="satirlar"><div><span>Doğru rafa giden</span><b>${G.dogru} / ${G.n}</b></div>${ceza ? `<div><span>Gecikme cezası</span><b>−${ceza} ₺</b></div>` : ''}<div class="top"><span>Kasa</span><b>${TR(S.kasa)} ₺</b></div></div>
-   <button class="btn" id="kDevam">Günü tekrar oyna</button>`, () => { yeniGun(); hizliBasla(); });
+  // "az kaldı": gerçek ilerleme, bu günün en iyi denemesi ve hedef tek çubukta
+  const yer = G.n - kalan; S.enIyiBos = S.enIyiBos || {}; const eski = S.enIyiBos[S.gun] || 0;
+  if (yer > eski) S.enIyiBos[S.gun] = yer; kaydet();
+  const yuz = v => Math.round(v / Math.max(1, G.n) * 100);
+  const baslik = kalan > 0 && kalan <= 3 ? `Sadece ${kalan} koli kaldı!` : 'Mesai bitti';
+  kart(`<h2>${baslik}</h2>
+   <div class="azkaldi"><div class="cubuk"><i style="width:${yuz(yer)}%"></i>${eski ? `<u style="left:${yuz(eski)}%" title="en iyin"></u>` : ''}</div>
+   <div class="etiket"><span>Sen: <b>${yer}/${G.n}</b></span>${eski ? `<span>En iyin: <b>${Math.max(eski, yer)}</b>${yer > eski ? ' · yeni!' : ''}</span>` : ''}<span>Hedef: <b>${G.n}</b></span></div></div>
+   <button class="btn" id="kDevam">↻ Tekrar dene</button>
+   <p class="kucuk">Kemal Abi: "${kalan > 0 && kalan <= 3 ? 'Az kaldı evlat, bir daha!' : 'Olsun evlat, yarın telafi ederiz.'}"</p>
+   <div class="satirlar"><div><span>Doğru rafa giden</span><b>${G.dogru} / ${G.n}</b></div>${ceza ? `<div><span>Gecikme cezası</span><b>−${ceza} ₺</b></div>` : ''}<div class="top"><span>Kasa</span><b>${TR(S.kasa)} ₺</b></div></div>`, () => { yeniGun(); hizliBasla(); });
 }
 
 /* ================= kamyon gelişi ================= */
@@ -3054,6 +3062,29 @@ function durakPlan(n) {
   }
   return liste;
 }
+/* kendi rekorunla yarış: aynı durak sayısı ve bölümde en hızlı dağıtımın ara süreleri */
+const rekorAnahtar = () => `${G.duraklar.length}-${bolumNo(S.gun)}`;
+const rekorAl = () => (S.rekorDag || {})[rekorAnahtar()];
+const dkS = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+function araKaydet() {
+  G.ara = G.ara || []; G.ara.push(G.dagT);
+  const r = rekorAl(), i = G.ara.length - 1;
+  if (r && r.ara[i] != null) {
+    const f = G.dagT - r.ara[i];
+    setTimeout(() => pop(f <= 0 ? `🏁 Rekorundan ${dkS(-f)} öndesin` : `🏁 Rekorunun ${dkS(f)} gerisindesin`, oyuncu.kok.position.clone().setY(3.1), f <= 0 ? 'yesil' : 'sari'), 1300);
+  }
+}
+function rekorSonuc() { // devir teslimde: tümü teslim edildiyse rekoru karşılaştır
+  const D = G.duraklar, ara = G.ara || [];
+  if (ara.length !== D.length) return '';
+  const top = ara[ara.length - 1], r = rekorAl();
+  if (!r || top < r.top) {
+    S.rekorDag = S.rekorDag || {}; S.rekorDag[rekorAnahtar()] = { top, ara: ara.slice() }; kaydet();
+    if (r) { ses('win', 0.6); return `<div class="rekor">🏆 Yeni rekor! <b>${dkS(top)}</b> <small>(eski ${dkS(r.top)})</small></div>`; }
+    return `<div class="rekor">🏁 İlk rekorun: <b>${dkS(top)}</b> <small>Bir dahakine bunu geç!</small></div>`;
+  }
+  return `<div class="rekor gri">⏱ Bugün ${dkS(top)} · rekorun <b>${dkS(r.top)}</b> <small>(${dkS(top - r.top)} geride)</small></div>`;
+}
 const adresYaz = d => `${d.mahAd} Mah., ${d.b.sokak} No ${d.b.no}`;
 function zimmetHTML() {
   return `<h2>📟 El terminali · Zimmet</h2><p class="kucuk">Bu koliler artık senin sorumluluğunda. Rota sırası:</p>
@@ -3076,9 +3107,21 @@ function dagitimHazirla(liste) {
   G.yukIlce = G.yukListe[0].ilce;
   G.duraklar = durakPlan(G.servisN);
   G.yukListe.forEach((k, i) => { k.hedef = true; k.durak = i; });
-  G.yuklenen = 0; G.sirasiz = 0; G.hasar = 0; G.tahsilat = 0; G.iade = 0; G.ceza = 0; G.teslimPrim = 0; G.km = 0; G.dagT = 0; G.ozelOdul = 0;
+  G.yuklenen = 0; G.sirasiz = 0; G.hasar = 0; G.tahsilat = 0; G.iade = 0; G.ceza = 0; G.teslimPrim = 0; G.km = 0; G.dagT = 0; G.ozelOdul = 0; G.ara = []; G.ekspresCeza = 0;
   konus('dagitim', { n: G.servisN });
-  kart(zimmetHTML(), () => mesaj(`Önce <b>${G.servisN}. durağın</b> kolisini yükle. Parlayan koliyi al.`, '', 4));
+  kart(zimmetHTML(), () => ekspresSor(() => mesaj(`Önce <b>${G.servisN}. durağın</b> kolisini yükle. Parlayan koliyi al.`, '', 4)));
+}
+/* risk ve ödül: isteğe bağlı ekspres koli (hikâye teslimatı olmayan günlerde, 3. günden sonra) */
+const EKSPRES_SURE = 420;
+function ekspresSor(sonra) {
+  const D = G.duraklar, d = D[0];
+  if (S.gun < 3 || !d || D.some(x => x.ozel) || /[?&]ekspressiz/.test(location.search) || (!/[?&]ekspres/.test(location.search) && Math.random() > 0.45)) return sonra();
+  const odul = Math.min(180, 90 + S.gun * 8), ceza = 30;
+  secim(`<h2>⚡ Ekspres koli</h2><p>Kemal Abi: <i>“${d.ad} kolisini acil bekliyor. Alırsan <b>ilk durak</b> o olur ve <b>${EKSPRES_SURE / 60} dakikada</b> teslim etmen lazım.”</i></p>
+   <div class="satirlar"><div><span>Zamanında teslim</span><b class="ok">+${odul} ₺ ekspres primi</b></div><div><span>Geç kalırsan</span><b class="no">prim yok, −${ceza} ₺</b></div><div><span>Almazsan</span><b>normal gün, risk yok</b></div></div>`, [
+    { ad: '⚡ Ekspresi al', f: () => { Object.assign(d, { durum: 'evde', odeme: 0, ozel: { tip: 'acil', ekspres: true, sure: EKSPRES_SURE, odul, ceza, kapi: 'Ekspres koli bu mu? Çok beklemiştim!', tesekkur: 'Tam zamanında, harikasınız! Bir dahaki ekspresi de sizden isterim.', gec: 'Ekspres diye ödedim ama geç geldi… Neyse, teşekkürler.' } }); mesaj('⚡ Ekspres koli ilk durak: <b>7 dk</b> sayaç minibüs yola çıkınca işler.', 'iyi', 3.5); setTimeout(sonra, 3600); } },
+    { ad: 'Hayır, normal rota', f: sonra },
+  ], true);
 }
 const siradaki = () => G.yukListe.filter(k => k.hedef && !k.teslim && !k.tween).sort((a, b) => b.durak - a.durak)[0];
 function minibuseYukle() {
@@ -3211,7 +3254,9 @@ function surusGuncelle(dt) {
   const kmh = Math.round(Math.abs(SV.v) * 3.6);
   const acil = G.duraklar.find(d => d.ozel && d.ozel.tip === 'acil' && !d.sonuc);
   const kalanS = acil ? Math.max(0, Math.ceil(acil.ozel.sure - G.dagT)) : 0;
-  const no = (G.donus ? '↩ Şubeye dönüş' : `📍 ${G.durak + 1}/${G.duraklar.length} · ${H.ad}`) + (acil ? ` · <b class="${kalanS < 60 ? 'no' : ''}">⏱ ${Math.floor(kalanS / 60)}:${String(kalanS % 60).padStart(2, '0')}</b>` : '');
+  const rk = rekorAl(), ri = (G.ara || []).length; let rs = '';
+  if (rk && !G.donus && rk.ara[ri] != null) { const f = Math.round(rk.ara[ri] - G.dagT); rs = f >= 0 ? ` · 🏁 <b>${dkS(f)}</b>` : ` · 🏁 <b class="no">+${dkS(-f)}</b>`; }
+  const no = (G.donus ? '↩ Şubeye dönüş' : `📍 ${G.durak + 1}/${G.duraklar.length} · ${H.ad}`) + rs + (acil ? ` · <b class="${kalanS < 60 ? 'no' : ''}">⏱ ${Math.floor(kalanS / 60)}:${String(kalanS % 60).padStart(2, '0')}</b>` : '');
   const r = `${no}<br>${yon || 'Düz devam'} · <b>${kalan < 1000 ? Math.round(kalan / 10) * 10 + ' m' : (kalan / 1000).toFixed(1) + ' km'}</b> · <b class="${kmh > 50 ? 'no' : ''}">${kmh} km/s</b>`;
   if ($('rehber').dataset.r !== r) { $('rehber').innerHTML = r; $('rehber').dataset.r = r; }
   $('rehber').hidden = false;
@@ -3307,7 +3352,7 @@ function teslimBasla(d, b) {
 }
 function teslimRehber() {
   const d = G.duraklar[G.durak];
-  const adim = { arka: 'Arka kapıdan koliyi al', yuru: `Kapıyı bul: <b>No ${G.adres.no}</b>`, cal: 'Zil çalıyor…', kod: 'Teslim kodunu sor', odeme: 'Ödemeyi tahsil et', ver: 'Koliyi teslim et', yok: 'Kimse yok', don: 'Minibüse dön', bitti: '' }[G.ts] || '';
+  const adim = { arka: 'Minibüsün kapısından koliyi al', yuru: `Kapıyı bul: <b>No ${G.adres.no}</b>`, cal: 'Zil çalıyor…', kod: 'Teslim kodunu sor', odeme: 'Ödemeyi tahsil et', ver: 'Koliyi teslim et', yok: 'Kimse yok', don: 'Minibüse dön', bitti: '' }[G.ts] || '';
   $('rehber').innerHTML = `📦 <b>${G.adres.ad}</b> · ${d.mahAd}, ${d.b.sokak} No ${G.adres.no}${d.odeme && !d.odendi ? ` · 💵 ${d.odeme} ₺` : ''}<br>${adim}`;
   $('rehber').dataset.r = ''; $('rehber').hidden = false;
 }
@@ -3321,7 +3366,23 @@ function teslimSerbest(x, z, RAD) {
   for (const R of SOKAK_ENGEL) if (x > R[0] - RAD && x < R[1] + RAD && z > R[2] - RAD && z < R[3] + RAD) return false;
   return true;
 }
-const vanArka = () => ({ x: SV.x - Math.cos(SV.h) * 2.85, z: SV.z + Math.sin(SV.h) * 2.85 });
+// arka kapı: arkası duvara/ağaca dayanırsa yan sürgülü kapı, o da kapalıysa en yakın yürünebilir nokta (yoksa koli alınamıyordu)
+function vanArka() {
+  const c = Math.cos(SV.h), sn = Math.sin(SV.h), x = SV.x - c * 2.85, z = SV.z + sn * 2.85;
+  if (!G || G.faz !== 'teslim') return { x, z };
+  const k = `${SV.x.toFixed(2)},${SV.z.toFixed(2)},${SV.h.toFixed(2)}`;
+  if (vanArka.k === k) return vanArka.v;
+  const bos = (px, pz) => teslimSerbest(px, pz, 0.4);
+  // sağ/sol normal: ileri (c, -sn) → yan (sn, c)
+  const aday = [{ x, z }, { x: SV.x + sn * 1.75 - c * 0.4, z: SV.z + c * 1.75 + sn * 0.4 }, { x: SV.x - sn * 1.75 - c * 0.4, z: SV.z - c * 1.75 + sn * 0.4 }];
+  let en = aday.find(p => bos(p.x, p.z)) || null;
+  if (!en) { let ed = 1e9;
+    for (let r = 0.3; r <= 4.5 && !en; r += 0.3) for (let a = 0; a < 32; a++) {
+      const px = x + Math.cos(a / 32 * Math.PI * 2) * r, pz = z + Math.sin(a / 32 * Math.PI * 2) * r;
+      if (!bos(px, pz)) continue; const d = Math.hypot(px - x, pz - z); if (d < ed) { ed = d; en = { x: px, z: pz }; }
+    } }
+  vanArka.k = k; vanArka.v = en || { x, z }; return vanArka.v;
+}
 function teslimGuncelle(dt) { // guncelle() içinden çağrılır
   G.tt += dt; G.dagT = (G.dagT || 0) + dt;
   const o = oyuncu.kok.position, B = G.bolge;
@@ -3341,8 +3402,11 @@ function teslimGuncelle(dt) { // guncelle() içinden çağrılır
 }
 function teslimEylem() {
   const d = G.duraklar[G.durak];
-  if (G.ts === 'arka') { const a = vanArka(); return yakin(a.x, a.z, 1.5) ? { t: 'arka', ad: 'Arka kapı · koliyi al', ikon: 'al', renk: P.tur } : null; }
-  if (G.ts === 'yuru') { for (const b of G.kapilar) if (yakin(b.x + b.nx * 0.75, b.z + b.nz * 0.75, 1.05)) return { t: 'kapi', b, ad: 'Zile bas · No ' + b.no, ikon: 'kapi', renk: P.laci }; return null; }
+  if (G.ts === 'arka') { const a = vanArka(); return yakin(a.x, a.z, 1.5) ? { t: 'arka', ad: 'Minibüsten koliyi al', ikon: 'al', renk: P.tur } : null; }
+  if (G.ts === 'yuru') { // yan yana kapılarda en yakını seç; hedef kapı menzildeyse o öncelikli
+    const o = oyuncu.kok.position, hd = G.duraklar[G.durak], hb = hd.komsu || hd.b; let en = null, ed = 1e9;
+    for (const b of G.kapilar) { if (!yakin(b.x + b.nx * 0.75, b.z + b.nz * 0.75, 1.05)) continue; const m = Math.hypot(o.x - b.x - b.nx * 0.75, o.z - b.z - b.nz * 0.75) - (b === hb ? 0.6 : 0); if (m < ed) { ed = m; en = b; } }
+    return en ? { t: 'kapi', b: en, ad: 'Zile bas · No ' + en.no, ikon: 'kapi', renk: P.laci } : null; }
   if (G.ts === 'kod') return { t: 'kod', ad: 'Teslim kodunu sor', ikon: 'konus', renk: P.laci };
   if (G.ts === 'odeme') return { t: 'tahsil', ad: `Tahsil et · ${d.odeme} ₺`, ikon: 'teslim', renk: '#b5401c' };
   if (G.ts === 'ver') return { t: 'ver', ad: d.komsu ? 'Komşuya teslim et' : 'Koliyi teslim et', ikon: 'teslim', renk: P.yesil };
@@ -3449,13 +3513,16 @@ function koliVer() {
     let ozSoz = null;
     if (d.ozel) { // hikâye teslimatı
       const o = d.ozel; let od = o.odul;
-      if (o.tip === 'acil' && G.dagT > o.sure) { od = Math.round(o.odul / 3); ozSoz = o.gec; }
+      if (o.tip === 'acil' && G.dagT > o.sure) {
+        od = o.ekspres ? 0 : Math.round(o.odul / 3); ozSoz = o.gec;
+        if (o.ekspres) { const c = Math.min(o.ceza, Math.max(0, S.kasa)); S.kasa -= c; G.ekspresCeza = c; setTimeout(() => pop(`⚡ Ekspres gecikti −${c} ₺`, oyuncu.kok.position.clone().setY(2.7), 'kirmizi'), 900); }
+      }
       else if (o.tip === 'kirilacak' && G.hasar > 0) { od = 0; ozSoz = o.kirik; }
       else ozSoz = o.tesekkur;
       G.ozelOdul = od; S.kasa += od;
       if (od) setTimeout(() => pop(`⭐ Özel teslimat +${od} ₺`, oyuncu.kok.position.clone().setY(2.7), 'sari'), 900);
     }
-    d.sonuc = d.komsu ? 'komsu' : 'teslim';
+    d.sonuc = d.komsu ? 'komsu' : 'teslim'; araKaydet();
     pop(`📸 Teslim edildi · +${prim} ₺${tip ? ' +' + tip + ' ₺ bahşiş' : ''}`, (k ? k.kok.position : oyuncu.kok.position).clone().setY(2.3), 'yesil'); ses('coin', 0.7);
     if (k) { konfeti(k.kok.position.clone().setY(1.6), [P.tur, P.sari, '#ffffff'], 24); konus(ozSoz || 'tesekkur', null, k); }
     kaydet(); hud();
@@ -3496,7 +3563,7 @@ function notBirak() {
   const not = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.2), L('#ffe26a'));
   not.position.set(b.x + b.nx * 0.07, 1.45, b.z + b.nz * 0.07); not.rotation.y = Math.atan2(b.nx, b.nz); scene.add(not);
   G.notlar = (G.notlar || []); G.notlar.push(not);
-  d.sonuc = 'iade'; G.iade++;
+  d.sonuc = 'iade'; G.iade++; araKaydet();
   mesaj('📝 Not bırakıldı. Koli <b>iade</b> olarak şubeye dönecek.', '', 3.2);
   G.ts = 'don'; teslimRehber();
 }
@@ -3532,14 +3599,16 @@ function devirTeslim() {
   kart(`<h2>🧾 Devir teslim</h2>
    <div class="satirlar">${D.map((d, i) => `<div><span>${i + 1}. ${d.ad}<br><small>${adresYaz(d)}</small></span><b>${d.sonuc === 'teslim' ? '✓ Teslim' : d.sonuc === 'komsu' ? '✓ Komşuya' : '↩ İade'}</b></div>`).join('')}</div>
    <div class="ozet"><div><span>Teslim</span><b>${tes + kom}/${D.length}</b></div><div><span>Kasaya tahsilat</span><b>${TR(G.tahsilat)} ₺</b></div><div><span>Yol</span><b>${(G.km / 1000).toFixed(1)} km</b></div></div>
+   ${rekorSonuc()}
    <div class="satirlar">
     <div><span>Teslim primi</span><b>+${G.teslimPrim} ₺</b></div>
     ${G.hasar ? `<div><span>Araç hasarı</span><b>−${G.hasar} ₺</b></div>` : ''}
     ${G.ceza ? `<div><span>Radar cezası</span><b>−${G.ceza} ₺</b></div>` : ''}
-    ${G.ozelOdul ? `<div><span>Özel teslimat</span><b>+${G.ozelOdul} ₺ (kasaya girdi)</b></div>` : ''}
+    ${G.ozelOdul ? `<div><span>${G.duraklar.some(d => d.ozel && d.ozel.ekspres) ? '⚡ Ekspres primi' : 'Özel teslimat'}</span><b>+${G.ozelOdul} ₺ (kasaya girdi)</b></div>` : ''}
+    ${G.ekspresCeza ? `<div><span>Ekspres gecikme</span><b>−${G.ekspresCeza} ₺ (kasadan düştü)</b></div>` : ''}
     ${G.iade ? `<div><span>İade koli</span><b>${G.iade} · rafa geri</b></div>` : ''}
    </div>
-   <p class="kucuk">Kemal Abi: “${G.tahsilat ? 'Para tam, ' : ''}${G.iade ? 'iadeleri yarın tekrar çıkarırız. ' : ''}${G.hasar ? 'Minibüse dikkat et evladım!' : 'Eline sağlık!'}”</p>
+   <p class="kucuk">Kemal Abi: “${G.tahsilat ? 'Para tam, ' : ''}${G.iade ? 'iadeleri yarın tekrar çıkarırız. ' : ''}${G.hasar ? 'Minibüse dikkat et evladım!' : (G.tahsilat || G.iade ? 'eline sağlık!' : 'Eline sağlık!')}”</p>
    <button class="btn" id="kDevam">Mesaiyi bitir</button>`, () => gunSonu());
 }
 
@@ -3952,5 +4021,5 @@ window.__oyun = {
   set yaw(v) { kamYaw = v; }, set pitch(v) { kamPitch = v; }, BANT, oyunaGec, cam, scene, get elde() { return elde; }, world, R,
   testBosalt() { G.ogleOldu = true; for (const k of koliler) { if (k.bitti) continue; k.okundu = true; etiketYenile(k); const r = raflar.find(r => r.ilce === k.ilce); const y = rafYeri(r, k); if (y) tweenBasla(k, y, 0.1, 0, null, r.q); } },
   TRAFIK, YAYA, gorsel, get SV() { return SV; }, MBINA, MAHALLE, YOLLAR, surusHedef, vanArka, rotaBul, KALDIRIMLI, testDagitim(n = 3) { G.yukIlce = 0; G.servisN = n; G.duraklar = durakPlan(n); G.yuklenen = 0; G.sirasiz = 0; G.hasar = 0; G.tahsilat = 0; G.iade = 0; G.ceza = 0; G.teslimPrim = 0; G.km = 0; dagitimBasla(); }, get musteriler2() { return musteriler; },
-  get ayse() { return ayse; }, MARKA, markaYenile, hedefBul, get G2() { return { durdu, elde: !!elde, kilit }; }, get kedi() { return kedi; }, get mudur() { return mudur; }, ayseKur, konus, sansCark, xpEkle, ligTablo, get calisanlar() { return calisanlar; }, get musteriler() { return musteriler; }, get aktifMus() { return aktifMus; }, BINA, KOLTUK, gunSonu, sokakBasla, otobusBekle, get otobus() { return otobus; }, kalk, DURAK1, DURAK2, EV, serbest, set OTUR_GERI(v) { OTUR_GERI = v; }, evBasla, yolBasla, girisBasla, yanastirBasla, ogleBasla, ogledenSonraBasla, dagitimBasla, snAtla, get SN() { return SN; }, araba, get van() { return van; }, elCay, get cayBardak() { return cayBardak; }, perde, kamyon: () => kamyon,
+  get ayse() { return ayse; }, MARKA, markaYenile, hedefBul, sureBitti, get G2() { return { durdu, elde: !!elde, kilit }; }, get kedi() { return kedi; }, get mudur() { return mudur; }, ayseKur, konus, sansCark, xpEkle, ligTablo, get calisanlar() { return calisanlar; }, get musteriler() { return musteriler; }, get aktifMus() { return aktifMus; }, BINA, KOLTUK, gunSonu, sokakBasla, otobusBekle, get otobus() { return otobus; }, kalk, DURAK1, DURAK2, EV, serbest, set OTUR_GERI(v) { OTUR_GERI = v; }, evBasla, yolBasla, girisBasla, yanastirBasla, ogleBasla, ogledenSonraBasla, dagitimBasla, snAtla, get SN() { return SN; }, araba, get van() { return van; }, elCay, get cayBardak() { return cayBardak; }, perde, kamyon: () => kamyon,
 };

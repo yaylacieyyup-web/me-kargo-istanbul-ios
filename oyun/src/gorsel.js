@@ -592,7 +592,7 @@ export function gorselKur(R, scene, cam) {
       customSplitsCallback: (n, near, far, br) => { for (let i = 0; i < n; i++) br.push(ayar.b[i] / far); },
     });
     csm.fade = false;
-    csm.lights.forEach((l, i) => { l.color.copy(GUNES_RENK); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.6 * ayar.b[i] * 2.0 / ayar.ms * 4; l.castShadow = true; });
+    csm.lights.forEach((l, i) => { l.color.copy(GUNES_RENK); l.shadow.bias = -0.0004; l.shadow.normalBias = 0.6 * ayar.b[i] * 2.0 / ayar.ms * 4; l.castShadow = k > 0 || ADIM >= 3; });
     if (ADIM < 3) { csm.lights.forEach((l, i) => { if (i > 0) l.visible = false; }); }
     // ADIM<3: tek ışık, eski gibi oyuncunun etrafına oturan sabit gölge kutusu yerine tek kademe
     if (k === 0) csm.lights.forEach((l, i) => { l.visible = i === 0; });
@@ -663,7 +663,7 @@ export function gorselKur(R, scene, cam) {
 
   function kaliteAyarla(k) {
     durum.kalite = k; KALITE = k;
-    R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFShadowMap;
+    R.shadowMap.enabled = k > 0 || ADIM >= 3; R.shadowMap.type = THREE.PCFShadowMap;
     // hafif ayar: tek kademe yakın gölge, her karede değil 3 karede bir hesaplanır (saklanan gölge)
     R.shadowMap.autoUpdate = k > 0; durum.golgeSay = 0;
     csmKur(k);
@@ -679,8 +679,9 @@ export function gorselKur(R, scene, cam) {
   let zaman = 0;
   function ciz(dt) {
     zaman += dt;
-    durum.csm.update();
-    if (durum.kalite === 0 && (durum.golgeSay++ % 3 === 0)) R.shadowMap.needsUpdate = true;
+    // hafif ayar: gölge çerçevesi ve gölge haritası birlikte, 3 karede bir yenilenir (arada eski haritayla tutarlı kalır)
+    if (durum.kalite !== 0) durum.csm.update();
+    else if (durum.golgeSay++ % 3 === 0) { durum.csm.update(); R.shadowMap.needsUpdate = true; }
     CSMU.cameraNear.value = cam.near; CSMU.shadowFar.value = Math.min(cam.far, 140);
     if (durum.kup && (++durum.sayac % durum.kup.aralik === 0)) kupGuncelle();
     if (!durum.son) { R.setRenderTarget(null); R.render(scene, cam); return; }
